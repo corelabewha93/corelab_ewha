@@ -1,6 +1,20 @@
 {
   "publications": [
     {
+      "id": "pub-ets2027rp06",
+      "year": 2027,
+      "type": "journal",
+      "authors": [
+        "Lim, J. Y.",
+        "Lim, K. Y."
+      ],
+      "title": "Integrating script and group awareness tools: Supporting socially shared regulation of learning for group-level interactions",
+      "venue": "Educational Technology & Society",
+      "details": "30(4), 107-125",
+      "doi": "10.30191/ETS.202710_30(4).RP06",
+      "link": ""
+    },
+    {
       "id": "pub-mwh9uiqn0ec",
       "year": 2026,
       "type": "conference",
