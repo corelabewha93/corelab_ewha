@@ -403,6 +403,37 @@
       "pubNames": []
     },
     {
+      "name": "김혜민",
+      "photo": "images/people/김혜민-mvhoimi9.jpg",
+      "photoCrop": {
+        "x": 62.9,
+        "y": 71.1,
+        "zoom": 1.12
+      },
+      "degree": "PhD",
+      "bio": "",
+      "detail": [
+        "#경력",
+        "경기대학교 전공설계융합지원센터 | 2024~2026",
+        "성균관대학교 학생성공센터 | 2022~2024",
+        "#Contact",
+        "hyemnnie@ewha.ac.kr"
+      ],
+      "links": [],
+      "id": "person-mue1ptx20bl",
+      "nameEn": "Hyemin Kim",
+      "bioEn": "",
+      "pubNames": [],
+      "hideResearch": "",
+      "detailEn": [
+        "#Experience",
+        "Center for Major Design and Convergence Support, Kyonggi University | 2024~2026",
+        "Student Success Center, Sungkyunkwan University | 2022~2024",
+        "#Contact",
+        "hyemnnie@ewha.ac.kr"
+      ]
+    },
+    {
       "name": "김선영",
       "photo": "images/people/kim-sunyoung-p1017.jpg",
       "photoCrop": {
@@ -439,37 +470,6 @@
         "Kim, S. Y., & Lim, K. Y. (2025). Analysis of learner responses to an AI-based adaptive learning system: Diagnosing adaptivity through topic modeling. Journal of Educational Information and Media, 31(6), 2597–2627.",
         "#Research Interests",
         "Self-regulated learning, learning analytics, gamification"
-      ]
-    },
-    {
-      "name": "김혜민",
-      "photo": "images/people/김혜민-mvhoimi9.jpg",
-      "photoCrop": {
-        "x": 62.9,
-        "y": 71.1,
-        "zoom": 1.12
-      },
-      "degree": "PhD",
-      "bio": "",
-      "detail": [
-        "#경력",
-        "경기대학교 전공설계융합지원센터 | 2024~2026",
-        "성균관대학교 학생성공센터 | 2022~2024",
-        "#Contact",
-        "hyemnnie@ewha.ac.kr"
-      ],
-      "links": [],
-      "id": "person-mue1ptx20bl",
-      "nameEn": "Hyemin Kim",
-      "bioEn": "",
-      "pubNames": [],
-      "hideResearch": "",
-      "detailEn": [
-        "#Experience",
-        "Center for Major Design and Convergence Support, Kyonggi University | 2024~2026",
-        "Student Success Center, Sungkyunkwan University | 2022~2024",
-        "#Contact",
-        "hyemnnie@ewha.ac.kr"
       ]
     },
     {
