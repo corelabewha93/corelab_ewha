@@ -34,6 +34,14 @@ if (typeof window !== 'undefined') {
   }
 }
 
+// 주소창에 /about 을 직접 입력해도 "페이지 없음" 대신, 메뉴의 About과 같은 곳(홈의 Lab Overview)으로 보냅니다.
+if (typeof window !== 'undefined') {
+  const p = stripBase(window.location.pathname).replace(/\/+$/, '')
+  if (p === '/about') {
+    window.history.replaceState(window.history.state, '', withBase('/?section=overview') + window.location.hash)
+  }
+}
+
 function parseLocation() {
   let path = stripBase(window.location.pathname) || '/'
   // 뒤에 "/"가 붙어도(예: "/news/") 같은 페이지로 봅니다.
