@@ -4,9 +4,27 @@ import { verifyToken } from './githubApi'
 const TOKEN_KEY = 'corelab_admin_token'
 const AdminAuthContext = createContext(null)
 
+/*
+ * 보안: 토큰은 sessionStorage에만 보관합니다.
+ * - 브라우저(탭)를 닫으면 자동으로 로그아웃됩니다. (새로고침에는 유지)
+ * - 예전 버전이 localStorage에 남겨둔 토큰은 한 번 세션으로 옮긴 뒤 즉시 지웁니다.
+ */
 function readStoredToken() {
   try {
-    return localStorage.getItem(TOKEN_KEY) || ''
+    const legacy = localStorage.getItem(TOKEN_KEY)
+    if (legacy) {
+      localStorage.removeItem(TOKEN_KEY)
+      try {
+        sessionStorage.setItem(TOKEN_KEY, legacy)
+      } catch {
+        /* noop */
+      }
+    }
+  } catch {
+    /* noop */
+  }
+  try {
+    return sessionStorage.getItem(TOKEN_KEY) || ''
   } catch {
     return ''
   }
@@ -24,7 +42,7 @@ export function AdminAuthProvider({ children }) {
       await verifyToken(newToken)
       setToken(newToken)
       try {
-        localStorage.setItem(TOKEN_KEY, newToken)
+        sessionStorage.setItem(TOKEN_KEY, newToken)
       } catch {
         /* 저장이 안 돼도 이번 세션 동안은 로그인 상태가 유지됩니다. */
       }
@@ -40,6 +58,7 @@ export function AdminAuthProvider({ children }) {
   const logout = useCallback(() => {
     setToken('')
     try {
+      sessionStorage.removeItem(TOKEN_KEY)
       localStorage.removeItem(TOKEN_KEY)
     } catch {
       /* noop */
