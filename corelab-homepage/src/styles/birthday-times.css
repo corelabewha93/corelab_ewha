@@ -10,7 +10,7 @@ html body .bdt-banner {
   color: #ffffff;
   border-top-width: 3px;
   border-top-style: solid;
-  border-top-color: #e5c26b;
+  border-top-color: #e8c97a;
   border-right-width: 0;
   border-bottom-width: 0;
   border-left-width: 0;
@@ -47,7 +47,7 @@ html body .bdt-paper {
   font-style: italic;
   font-weight: 600;
   font-size: 1.05rem;
-  color: #e5c26b;
+  color: #e8c97a;
 }
 html body .bdt-open {
   flex: none;
@@ -56,14 +56,14 @@ html body .bdt-open {
   padding: 0.55rem 1.1rem;
   border-radius: 999px;
   border-width: 0;
-  background-color: #e5c26b;
+  background-color: #e8c97a;
   color: #00462a;
   font: inherit;
   font-size: 0.92rem;
   font-weight: 700;
 }
 html body .bdt-open:hover {
-  background-color: #f0d38d;
+  background-color: #efd9a2;
 }
 html body .bdt-x {
   flex: none;
@@ -167,7 +167,7 @@ html body .bdt-tab {
   white-space: nowrap;
 }
 html body .bdt-tab.is-on {
-  background-color: #e5c26b;
+  background-color: #e8c97a;
   color: #00462a;
 }
 html body .bdt-zoom {

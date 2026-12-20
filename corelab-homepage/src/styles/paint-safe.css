@@ -19,7 +19,7 @@ html body .faculty-photo {
 
 /* 학위논문 배지 */
 html body .pub-type-tag-phd {
-  color: #f6c945;
+  color: #e8c97a; /* 브랜드 금색(정식) */
   background-image: none;
   background-color: #00502f;
   border-color: #00462a;

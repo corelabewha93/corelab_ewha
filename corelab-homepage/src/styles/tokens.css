@@ -4,6 +4,11 @@
   --color-primary-dark: #00331f;
   --color-primary-soft: rgba(0, 70, 42, 0.06);
 
+  /* Brand gold — "CoRe" 글자·박사 배지·강조에 쓰는 정식 금색 (교수님 피드백 v117).
+     같은 금색을 새로 쓸 때는 이 값을 그대로 쓰세요. hover 등 밝은 단계는 #efd9a2. */
+  --color-gold: #e8c97a;
+  --color-gold-light: #efd9a2;
+
   /* Accent — Ewha Blue. 링크 hover 등 보조 강조에만 */
   --color-accent: #45a2bc;
 
