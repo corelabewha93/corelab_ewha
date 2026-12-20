@@ -549,7 +549,7 @@
       "images/lablife/lablife-2023-02-mufb18mn.jpg"
     ],
     "caption": "2023년 이공연구를 마무리하며",
-    "body": "2020년부터 이어진 3여년 간의 이공연구를 마무리하며 2023년 2월 23일 이공연구에 참여한 연구진들과 남긴 기념사진!! 그간 너무 고생했어요~~",
+    "body": "2020년부터 달려온 3년간의 이공연구, 드디어 결승선 통과! 🏁 2023년 2월 23일, 함께 달려온 연구진과 기념사진을 남겼다. 그간 정말 고생 많았어요~~ 👏",
     "date": "2023-02",
     "id": "lablife-mufb1ayuga0",
     "imageCrops": [
@@ -559,6 +559,8 @@
         "zoom": 1
       }
     ],
-    "order": 20
+    "order": 20,
+    "captionEn": "Wrapping Up Our Science & Engineering Project, 2023",
+    "bodyEn": "Wrapping up three years of NRF science and engineering research that began in 2020—a commemorative photo with the research team on February 23, 2023!! Thank you all for your hard work~~"
   }
 ]
