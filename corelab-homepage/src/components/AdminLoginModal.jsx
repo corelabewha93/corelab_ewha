@@ -18,7 +18,7 @@ export default function AdminLoginModal({ onClose }) {
         <h2 className="modal-title">관리자 로그인</h2>
         <p className="modal-hint">
           GitHub 개인 토큰(PAT)을 입력하면 People 페이지에서 바로 등록/수정이 가능해집니다.
-          토큰은 이 브라우저에만 저장되고 GitHub로만 전송됩니다.
+          토큰은 이 브라우저에만 임시 저장되고 GitHub로만 전송됩니다. 브라우저를 닫으면 자동으로 로그아웃됩니다.
         </p>
 
         <form onSubmit={handleSubmit}>
