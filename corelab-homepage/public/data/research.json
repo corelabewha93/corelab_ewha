@@ -3827,6 +3827,23 @@
   ],
   "patents": [
     {
+      "id": "patent-6",
+      "title": "학습자 상태에 기초하여 학습자에게 제공되는 응답을 제어하는 전자 장치, 그 동작 방법 및 컴퓨터 판독가능 기록매체",
+      "inventors": [
+        "임규연",
+        "김혜준",
+        "진명화"
+      ],
+      "number": "10-2026-0261796",
+      "status": "pending",
+      "date": "2026-12-15",
+      "country": "KR",
+      "hidden": "",
+      "titleEn": "ELECTRONIC DEVICE FOR CONTROLLING RESPONSES PROVIDED TO A LEARNER BASED ON THE LEARNER'S STATE, OPERATING METHOD THEREOF, AND COMPUTER-READABLE RECORDING MEDIUM",
+      "description": "",
+      "descriptionEn": ""
+    },
+    {
       "id": "patent-1",
       "title": "학습 지원을 위한 프롬프트에 기반하는 문제해결 학습장치 및 그 동작방법",
       "inventors": [
