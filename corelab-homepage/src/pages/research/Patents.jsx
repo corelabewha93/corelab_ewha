@@ -6,9 +6,24 @@ import { useLang } from '../../i18n/LangContext'
 /**
  * 등록번호 표기 — 특허청 13자리 번호(예: 1022189730000)나 "10-2218973"을
  * "등록번호 제 10-2218973호 (등록일 2021년 2월 17일)" 형식으로 보여 줍니다 (교수님 요청).
+ * 출원 상태이면 출원번호(예: 10-2026-0261796)를
+ * "출원번호 제 10-2026-0261796호 (출원일 2026년 12월 15일)" 형식으로 보여 줍니다.
  */
-function patentNumber(number = '', date = '', en = false) {
+function patentNumber(number = '', date = '', en = false, status = 'registered') {
   const raw = String(number).replace(/\s/g, '')
+  const d = /^\d{4}-\d{2}-\d{2}$/.test(date) ? date.split('-').map(Number) : null
+  const dateEnText = d
+    ? new Date(d[0], d[1] - 1, d[2]).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })
+    : ''
+
+  if (status === 'pending') {
+    const a = raw.match(/(\d{2})-?(\d{4})-?(\d{7})/) // 1020260261796 · 10-2026-0261796
+    if (!a) return ''
+    const core = `${a[1]}-${a[2]}-${a[3]}`
+    if (en) return `Application No. ${core}${d ? ` (filed ${dateEnText})` : ''}`
+    return `출원번호 제 ${core}호${d ? ` (출원일 ${d[0]}년 ${d[1]}월 ${d[2]}일)` : ''}`
+  }
+
   let core = ''
   const m13 = raw.match(/^(\d{2})(\d{7})\d{4}$/) // 1022189730000 → 10-2218973
   if (m13) core = `${m13[1]}-${m13[2]}`
@@ -17,13 +32,8 @@ function patentNumber(number = '', date = '', en = false) {
     if (m) core = `${m[1]}-${m[2]}`
   }
   if (!core) return ''
-  const d = /^\d{4}-\d{2}-\d{2}$/.test(date) ? date.split('-').map(Number) : null
-  if (en) {
-    const dateEn = d ? ` (registered ${new Date(d[0], d[1] - 1, d[2]).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })})` : ''
-    return `Registration No. ${core}${dateEn}`
-  }
-  const dateKo = d ? ` (등록일 ${d[0]}년 ${d[1]}월 ${d[2]}일)` : ''
-  return `등록번호 제 ${core}호${dateKo}`
+  if (en) return `Registration No. ${core}${d ? ` (registered ${dateEnText})` : ''}`
+  return `등록번호 제 ${core}호${d ? ` (등록일 ${d[0]}년 ${d[1]}월 ${d[2]}일)` : ''}`
 }
 
 const STATUS_LABELS = {
@@ -79,7 +89,8 @@ export default function Patents({ items = [], onEdit, onToggleHidden, focus = nu
           )}
           <div className="pub-title" style={{ fontWeight: 600 }}>
             {pat.title}{' '}
-            <span className={`badge${pat.status === 'registered' ? ' ongoing' : ''}`}>
+            {/* 등록은 눈에 띄게, 출원은 차분하게 (교수님 요청) */}
+            <span className={`badge ${pat.status === 'registered' ? 'badge-patent-reg' : 'badge-patent-filed'}`}>
               {(en ? STATUS_LABELS_EN : STATUS_LABELS)[pat.status] ?? pat.status}
             </span>
             {pat.hidden && <span className="badge badge-hidden">숨김 · 관리자에게만 보임</span>}
@@ -91,7 +102,9 @@ export default function Patents({ items = [], onEdit, onToggleHidden, focus = nu
           <div className="pub-venue">
             <FocusNames names={pat.inventors ?? []} focus={focus} />
           </div>
-          {patentNumber(pat.number, pat.date, en) && <p className="patent-number">{patentNumber(pat.number, pat.date, en)}</p>}
+          {patentNumber(pat.number, pat.date, en, pat.status) && (
+            <p className="patent-number">{patentNumber(pat.number, pat.date, en, pat.status)}</p>
+          )}
           {pat.description && <p className="patent-desc">{pat.description}</p>}
         </div>
         )
