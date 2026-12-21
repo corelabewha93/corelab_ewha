@@ -2053,6 +2053,21 @@ mark.pub-hl {
   flex-shrink: 0;
 }
 
+/* 특허 상태 배지 — 등록은 눈에 띄게(브랜드 초록 바탕), 출원은 차분하게(옅은 회색) — 교수님 요청 */
+.badge.badge-patent-reg {
+  color: #ffffff;
+  background-color: #00462a;
+  border-color: #00462a;
+  font-weight: 700;
+}
+
+.badge.badge-patent-filed {
+  color: #767b77;
+  background-color: #f3f4f2;
+  border-color: #f3f4f2;
+  font-weight: 500;
+}
+
 /* 숨긴 특허 (관리자에게만 보임) */
 .badge-hidden {
   color: #a0651c;
