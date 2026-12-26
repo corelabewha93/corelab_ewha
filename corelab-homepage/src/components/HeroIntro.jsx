@@ -156,41 +156,6 @@ function mobileBreak(wordList) {
   return best
 }
 
-/**
- * 인트로용 모토: 같은 문장을 단어 · 글자 단위로 나눠 둡니다. HeroTrace가 이 글자들의 색과 위치를 바꿔 가며 보여줍니다.
- * (mt-hand · mt-pen · mt-rest 세 겹은 손 · 연필 아래, 아직 안 쓴 자리의 글자를 가리는 데 씁니다)
- */
-function traceMotto(text) {
-  const ws = text.trim().split(/\s+/)
-  const at = mobileBreak(ws)
-  return (
-    <span className="mt-hand">
-      <span className="mt-pen">
-        <span className="mt-rest">
-          {ws.map((w, i) => (
-            <Fragment key={i}>
-              <span className="mt-w">
-                {Array.from(w, (c, j) => (
-                  <span key={j} className="mt-ch">
-                    {c}
-                  </span>
-                ))}
-                {w === 'We' && (
-                  <span className="mt-i" aria-hidden="true">
-                    I
-                  </span>
-                )}
-              </span>
-              {i < ws.length - 1 && ' '}
-              {i === at && <br className="hero-br" />}
-            </Fragment>
-          ))}
-        </span>
-      </span>
-    </span>
-  )
-}
-
 /** 글자 사이에 모바일에서만 줄바꿈이 되는 자리(<br class="hero-br">)를 넣어 돌려줍니다. */
 function withMobileBreak(text) {
   const ws = text.trim().split(/\s+/)
@@ -403,7 +368,7 @@ export default function HeroIntro({ labName = '', tagline = '', affiliation = []
 
   // 인트로 도중 화면을 누르면 바로 완성된 화면으로 건너뜁니다.
   const skip = () => {
-    if (!animated || skipped || !TRACE) return
+    if (!animated || skipped || !TRACE || playedOnce) return // 이미 끝까지 본 뒤의 클릭은 무시
     playedOnce = true
     setSkipped(true)
     document.documentElement.classList.remove('hero-intro-playing')
@@ -425,7 +390,9 @@ export default function HeroIntro({ labName = '', tagline = '', affiliation = []
         })
       })
     }
-    const timers = [150, 700, 1600, 3200, 6000, 9500].map((ms) => setTimeout(nudge, ms))
+    // 안드로이드에서만 필요한 조치라 다른 기기에서는 하지 않고, 안드로이드에서도 문장이 움직이는 때(6초 무렵)는 피합니다.
+    if (!/Android/i.test(navigator.userAgent)) return undefined
+    const timers = [150, 700, 1600, 3200, 9500].map((ms) => setTimeout(nudge, ms))
     const onVis = () => document.visibilityState === 'visible' && nudge()
     document.addEventListener('visibilitychange', onVis)
     window.addEventListener('pageshow', nudge)
@@ -596,7 +563,7 @@ export default function HeroIntro({ labName = '', tagline = '', affiliation = []
                 : tagline}
             </p>
           )}
-          {motto && <p className="hero-motto">{animated ? traceMotto(motto) : withMobileBreak(motto)}</p>}
+          {motto && <p className="hero-motto">{withMobileBreak(motto)}</p>}
           {mottoSub ? (
             <div className="hero-affiliation hero-aff-compact">
               <p className="hero-motto-kr">{mottoSub}</p>
