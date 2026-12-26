@@ -67,20 +67,24 @@ html .hero-scroll-cue {
   border: 0;
   border-radius: 22px;
   background: none;
-  color: rgba(255, 255, 255, 0.5);
+  color: rgba(255, 255, 255, 0.55);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
-  opacity: 0;
-  transition: opacity 0.45s ease;
+  transition: color 0.45s ease;
 }
-/* 마우스가 가까이 오거나(is-near), 올려놓거나, 키보드로 포커스가 오면 나타남 */
+/* 화살표는 항상 옅게 보입니다(휴대폰에서도 보이도록 — 2026-12 새해 손질).
+   마우스가 가까이 오거나(is-near), 올려놓거나, 키보드로 포커스가 오면 조금 더 또렷해집니다. */
 html .hero-scroll-cue.is-near,
 html .hero-scroll-cue:hover,
 html .hero-scroll-cue:focus-visible {
-  opacity: 1;
+  color: rgba(255, 255, 255, 0.9);
 }
-html .hero-scroll-cue:hover {
-  color: rgba(255, 255, 255, 0.85);
+/* 인트로가 도는 동안에는 숨겨 두었다가, 글자들이 다 나온 뒤에 조용히 나타납니다 */
+html .hero-intro.hero-trace .hero-scroll-cue {
+  opacity: 0;
+}
+html .hero-intro.hero-trace.hero-go.hero-phase-done .hero-scroll-cue {
+  animation: hero-tr-show 0.8s linear 6.9s both;
 }
 html .hero-scroll-cue:focus-visible {
   outline: 1.5px solid rgba(255, 255, 255, 0.55);
@@ -171,4 +175,54 @@ html:not(.lang-en) .hero-aff-dept {
 html .hero-aff-dept {
   font-weight: 500;
   color: rgba(255, 255, 255, 0.8);
+}
+
+/* ---- 우리말 모토 + 한 줄 소속 (2026-12 새해 손질) ----
+   한글 화면: 영문 모토 바로 아래에 우리말 모토를 놓고, 소속은 그 아래 작고 옅은 한 줄로 내립니다.
+   (영어 화면은 예전 그대로입니다.) */
+html body .hero-intro .hero-aff-compact {
+  gap: 0;
+  margin-top: 0.9rem;
+}
+html body .hero-intro .hero-affiliation .hero-motto-kr {
+  margin: 0;
+  font-size: clamp(1.02rem, 2.4vw, 1.3rem);
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  line-height: 1.5;
+  text-transform: none;
+  color: rgba(255, 255, 255, 0.92);
+}
+html body .hero-intro .hero-affiliation .hero-aff-oneline {
+  margin: 2.6rem 0 0;
+  font-size: 0.95rem;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  line-height: 1.6;
+  text-transform: none;
+  color: rgba(255, 255, 255, 0.64);
+}
+@media (max-width: 599px) {
+  /* 모바일: 소속을 두 줄로(가운뎃점 없이) */
+  html body .hero-intro .hero-affiliation .hero-aff-oneline {
+    margin-top: 2.2rem;
+    font-size: 0.86rem;
+    letter-spacing: 0.06em;
+    line-height: 1.9;
+  }
+  html body .hero-intro .hero-aff-part {
+    display: block;
+  }
+  html body .hero-intro .hero-aff-sep {
+    display: none;
+  }
+}
+@media (min-width: 561px) and (max-height: 719px) {
+  /* 낮은 노트북 화면: 첫 화면에 다 들어오도록 간격만 조금 줄임 */
+  html body .hero-intro .hero-aff-compact {
+    margin-top: 0.5rem;
+  }
+  html body .hero-intro .hero-affiliation .hero-aff-oneline {
+    margin-top: 1.5rem;
+  }
 }
