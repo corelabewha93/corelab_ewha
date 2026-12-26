@@ -1,7 +1,7 @@
 @import './tokens.css';
 
 /* 메인 화면 전용 글꼴은 각 파일에서 불러옵니다 (모두 SIL Open Font License, 사이트에 직접 포함)
-   - Playfair Display: 랩 이름 "CoRe Lab" (wordmark.css)
+   - CoRe Serif: 랩 이름 "CoRe Lab" (wordmark.css)
    - EB Garamond 이탤릭: 모토 (motto.css) */
 
 * {
@@ -188,7 +188,7 @@ h1.section-title {
 /* ---- 이름 ---- */
 .hero-name {
   margin: 0;
-  font-family: 'Playfair Display', 'Iowan Old Style', Georgia, serif;
+  font-family: 'CoRe Serif', 'Iowan Old Style', Georgia, serif;
   font-weight: 700;
   letter-spacing: 0;
   line-height: 1.12;
@@ -235,7 +235,7 @@ h1.section-title {
 }
 
 .hero-chalk-word {
-  font-family: 'Playfair Display', 'Iowan Old Style', Georgia, serif;
+  font-family: 'CoRe Serif', 'Iowan Old Style', Georgia, serif;
   font-weight: 600;
   fill: #f4f1e6;
   letter-spacing: 0.3px;
@@ -584,7 +584,7 @@ h1.section-title {
 /* 상단 왼쪽 "CoRe Lab" — 메인 화면 로고와 똑같이: CoRe 로고 + Philosopher 글꼴의 Lab */
 .brand-wordmark {
   display: inline-block;
-  font-family: 'Playfair Display', 'Iowan Old Style', Georgia, serif;
+  font-family: 'CoRe Serif', 'Iowan Old Style', Georgia, serif;
   font-weight: 700;
   font-size: 1.62rem;
   line-height: 1.05;

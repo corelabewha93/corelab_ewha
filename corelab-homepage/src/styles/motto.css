@@ -52,11 +52,11 @@ html body .footer-emblem {
 }
 
 /* 홈 요소 줄이기 (교수님 최종 피드백, C안)
-   ① 모토: 이탤릭을 빼고 "CoRe Lab"과 같은 글꼴(Playfair Display 500)로 통일. 색(#8FD3C6)은 그대로
+   ① 모토: 이탤릭을 빼고 "CoRe Lab"과 같은 글꼴(CoRe Serif 500)로 통일. 색(#8FD3C6)은 그대로
    ② 한글 소속 두 줄: 같은 색으로
    ③ 영문 풀네임(COLLABORATIVE … LAB): PC에서 "CoRe Lab"과 좌우 폭을 맞춤(글자 간격은 HeroIntro.jsx가 계산) */
 html body .hero-intro .hero-motto {
-  font-family: 'Playfair Display', 'Iowan Old Style', Georgia, serif;
+  font-family: 'CoRe Serif', 'Iowan Old Style', Georgia, serif;
   font-style: normal;
   font-weight: 500;
   letter-spacing: 0;
