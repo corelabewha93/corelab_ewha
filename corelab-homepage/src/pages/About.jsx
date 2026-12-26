@@ -112,6 +112,7 @@ export default function About() {
           affiliation={aff.lines}
           affStrong={aff.strong}
           motto={mottoEn}
+          mottoSub={en ? '' : mottoKr || ''}
         />
 
         <section className="section" id="overview" ref={overviewRef}>
