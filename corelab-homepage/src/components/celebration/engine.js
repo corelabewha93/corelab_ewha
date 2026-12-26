@@ -390,7 +390,7 @@ export function startCelebration(ev, options = {}) {
     return `
 #cel-splash{position:fixed;inset:0;z-index:10000;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,rgba(0,52,30,.95),rgba(0,26,15,.97));backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 #cel-splash .kick{font:600 ${mobile ? 12 : 15}px/1 var(--font-sans,system-ui,sans-serif);letter-spacing:.42em;text-indent:.42em;color:#8fe3ea;margin-bottom:${mobile ? 14 : 20}px}
-#cel-splash .big{font:600 ${bigSize}px/1.08 'Playfair Display',Georgia,serif;color:${theme.titleColor};text-shadow:0 0 30px ${theme.titleGlow},0 3px 0 rgba(0,0,0,.25);white-space:pre}
+#cel-splash .big{font:600 ${bigSize}px/1.08 'CoRe Serif',Georgia,serif;color:${theme.titleColor};text-shadow:0 0 30px ${theme.titleGlow},0 3px 0 rgba(0,0,0,.25);white-space:pre}
 #cel-splash .big span{display:inline-block;will-change:transform}
 #cel-splash .sub{font:700 ${subSize}px/1.5 var(--font-sans,system-ui,sans-serif);color:#f5f2e8;margin-top:${mobile ? 20 : 26}px;padding:0 16px;word-break:keep-all}
 #cel-splash .sub b{color:${theme.subAccent}}
