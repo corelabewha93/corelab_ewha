@@ -190,7 +190,9 @@ const T_LOGO_CURVE = (CONV_AT + 1.4) * 1000
 // 사이트 안에서 홈으로 다시 돌아왔을 때는 인트로를 반복하지 않습니다.
 let playedOnce = false
 
-export default function HeroIntro({ labName = '', tagline = '', affiliation = [], motto = '', affStrong = 1 }) {
+// mottoSub: 영문 모토 바로 아래에 놓는 우리말 모토(한글 화면에서만 넘겨받음).
+//           있으면 소속은 그 아래에 작고 옅은 한 줄(모바일은 두 줄)로 내려갑니다.
+export default function HeroIntro({ labName = '', tagline = '', affiliation = [], motto = '', mottoSub = '', affStrong = 1 }) {
   const words = useMemo(() => splitName(tagline, labName), [tagline, labName])
   const [animated] = useState(() => Boolean(words) && !REDUCED && !playedOnce)
   // 인트로가 도는 동안 상단 메뉴의 "CoRe Lab"은 첫 화면이 그려지기 전부터 숨겨 둡니다(wordmark.css).
@@ -560,7 +562,25 @@ export default function HeroIntro({ labName = '', tagline = '', affiliation = []
             </p>
           )}
           {motto && <p className="hero-motto">{withMobileBreak(motto)}</p>}
-          {lines.length > 0 && (
+          {mottoSub ? (
+            <div className="hero-affiliation hero-aff-compact">
+              <p className="hero-motto-kr">{mottoSub}</p>
+              {lines.length > 0 && (
+                <p className="hero-aff-oneline">
+                  {lines.map((line, i) => (
+                    <Fragment key={i}>
+                      {i > 0 && (
+                        <span className="hero-aff-sep" aria-hidden="true">
+                          {' · '}
+                        </span>
+                      )}
+                      <span className="hero-aff-part">{line}</span>
+                    </Fragment>
+                  ))}
+                </p>
+              )}
+            </div>
+          ) : lines.length > 0 && (
             <div className="hero-affiliation">
               {lines.map((line, i) => (
                 <p key={i} className={affClass(i)}>

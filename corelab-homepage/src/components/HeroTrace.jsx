@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import '../styles/hero-trace.css'
+import { HAND_SHAPES } from './heroHands'
 
 /**
  * 메인 인트로 — "I"에서 "We"로, 함께 고쳐 쓰는 한 문장 (약 6.5초)
@@ -12,7 +13,7 @@ import '../styles/hero-trace.css'
  *  5.3–6.4s   문장이 흰색으로 모이며 모토 자리로 내려앉음 → 그 위로 CoRe Lab이 솟아오름(CSS)
  *  6.4s       캔버스의 문장 = 실제 모토(.hero-motto)가 같은 자리에서 이어받음. 캔버스는 지우고 멈춤
  *
- * 손은 "학습자"입니다. 통통한 어린아이 손을 흰 선으로만 그리고, 소매 끝 띠만 학습자 색(금 · 하늘 · 장밋빛)으로 칠합니다.
+ * 손은 "학습자"입니다. 실제 손 비례의 윤곽을 가는 흰 선으로 그리고(heroHands.js), 소매와 연필만 학습자 색(금 · 하늘 · 장밋빛)으로 칠합니다.
  * 문장은 화면에 실제로 그려진 모토(.hero-motto)의 글꼴 · 크기 · 줄바꿈을 그대로 읽어 씁니다
  * (관리자가 모토를 바꿔도 "We"가 들어 있으면 같은 연출, 없으면 손 없이 문장만 써서 내려앉습니다).
  * 클릭 건너뛰기 · 재방문 · 동작 줄이기는 HeroIntro.jsx가 처리합니다(이 경우 캔버스는 그리지 않음).
@@ -52,207 +53,149 @@ const rgba = (c, a) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${Math.max(0, M
 const mixW = (c, w) => [c[0] + (255 - c[0]) * w, c[1] + (255 - c[1]) * w, c[2] + (255 - c[2]) * w]
 
 // ───────────────────────── 손 (흰 선 드로잉) ─────────────────────────
-// 모든 손의 "닿는 점"이 (0,0). 연필은 +x 방향. Catmull-Rom 곡선으로 한 호흡의 윤곽을 만듭니다.
-function crPts(pts, n = 10, closed = false) {
-  const out = []
-  const m = pts.length
-  const g = (i) => (closed ? pts[((i % m) + m) % m] : pts[Math.max(0, Math.min(m - 1, i))])
-  const segs = closed ? m : m - 1
-  for (let i = 0; i < segs; i++) {
-    const p0 = g(i - 1)
-    const p1 = g(i)
-    const p2 = g(i + 1)
-    const p3 = g(i + 2)
-    for (let k = 0; k < n; k++) {
-      const u = k / n
-      const u2 = u * u
-      const u3 = u2 * u
-      const f = (a) =>
-        0.5 * (2 * p1[a] + (-p0[a] + p2[a]) * u + (2 * p0[a] - 5 * p1[a] + 4 * p2[a] - p3[a]) * u2 + (-p0[a] + 3 * p1[a] - 3 * p2[a] + p3[a]) * u3)
-      out.push([f(0), f(1)])
-    }
-  }
-  if (!closed) out.push(pts[m - 1])
-  return out
-}
-function pathFrom(pts, closed = true) {
+// 손 모양 좌표는 heroHands.js. 모든 손의 "닿는 점"(손가락 끝 · 연필 끝 · 지우개 끝)이 (0,0)입니다.
+const HAND_SIZE = 1.24 // 손 크기(글자 크기에 비례하는 sc에 곱함)
+const SLEEVE = 46 // 소매가 옅어지며 사라지는 길이
+
+/** 점들을 부드러운 곡선으로 잇습니다. */
+function curve(a, closed = false) {
   const P = new Path2D()
-  pts.forEach((q, i) => (i ? P.lineTo(q[0], q[1]) : P.moveTo(q[0], q[1])))
+  const n = a.length / 2
+  P.moveTo(a[0], a[1])
+  for (let i = 1; i < n - 1; i++) {
+    P.quadraticCurveTo(a[2 * i], a[2 * i + 1], (a[2 * i] + a[2 * i + 2]) / 2, (a[2 * i + 1] + a[2 * i + 3]) / 2)
+  }
+  P.lineTo(a[2 * n - 2], a[2 * n - 1])
   if (closed) P.closePath()
   return P
 }
-// 끝으로 갈수록 가늘어지는 손가락
-function finger(spine, w0, w1) {
-  const sp = crPts(spine, 12, false)
-  const n = sp.length
-  const L = []
-  const R = []
-  for (let i = 0; i < n; i++) {
-    const a = sp[Math.max(0, i - 1)]
-    const b = sp[Math.min(n - 1, i + 1)]
-    let dx = b[0] - a[0]
-    let dy = b[1] - a[1]
-    const l = Math.hypot(dx, dy) || 1
-    dx /= l
-    dy /= l
-    const wd = (w0 + (w1 - w0) * (i / (n - 1))) / 2
-    L.push([sp[i][0] - dy * wd, sp[i][1] + dx * wd])
-    R.push([sp[i][0] + dy * wd, sp[i][1] - dx * wd])
-  }
+/** 점들을 곧은 선으로 잇습니다(연필처럼 모서리가 살아야 하는 것). */
+function straight(a) {
   const P = new Path2D()
-  L.forEach((q, i) => (i ? P.lineTo(q[0], q[1]) : P.moveTo(q[0], q[1])))
-  const e = sp[n - 1]
-  const pe = sp[n - 2]
-  const ang = Math.atan2(e[1] - pe[1], e[0] - pe[0])
-  P.arc(e[0], e[1], w1 / 2, ang - Math.PI / 2, ang + Math.PI / 2)
-  for (let i = n - 1; i >= 0; i--) P.lineTo(R[i][0], R[i][1])
-  const s0 = sp[0]
-  const s1 = sp[1]
-  const a0 = Math.atan2(s1[1] - s0[1], s1[0] - s0[0])
-  P.arc(s0[0], s0[1], w0 / 2, a0 + Math.PI / 2, a0 + Math.PI * 1.5)
-  P.closePath()
+  P.moveTo(a[0], a[1])
+  for (let i = 2; i < a.length; i += 2) P.lineTo(a[i], a[i + 1])
   return P
 }
 
-// ---- 어린아이 손: 마디 없이 매끈한 한 덩어리(손가락 · 엄지가 손등과 이어진 하나의 윤곽) ----
-// 쓰는 손(연필끝 = 원점, 연필은 +x)
-const WRITE = {
-  arm: { a: [[206, -16], [290, -46]], b: [[206, 24], [290, 42]], cuff: [206, -20, 206, 28] },
-  all: [
-    { k: 'blob', p: [[116, -26], [146, -34], [178, -28], [204, -14], [208, 6], [198, 24], [172, 34], [142, 36], [116, 30], [104, 16], [100, 4], [104, -12]] },
-    { k: 'f', p: [[132, -20], [106, -27], [80, -23], [60, -14], [46, -6]], w: [24, 15] }, // 검지
-    { k: 'f', p: [[150, 22], [122, 24], [94, 17], [72, 9], [56, 4]], w: [26, 16] }, // 엄지
-  ],
-  detail: [[[112, 8], [122, 16], [138, 19]], [[110, 22], [122, 28], [140, 30]]],
+/** 손목 양 끝에 이어지는 소매: 살짝 휜 소매 끝 두 줄 + 옅어지는 팔선 두 줄 */
+function sleeveOf({ axis, wrist }) {
+  const [ax, ay] = axis
+  const along = (e) => e[0] * ax + e[1] * ay
+  const across = (e) => -e[0] * ay + e[1] * ax
+  const [w0, w1] = across(wrist[0]) < across(wrist[1]) ? wrist : [wrist[1], wrist[0]]
+  const base = Math.max(along(w0), along(w1)) + 1
+  const at = (d, c) => [ax * (base + d) - ay * c, ay * (base + d) + ax * c]
+  const h0 = across(w0)
+  const h1 = across(w1)
+  const cuff = (d) => {
+    const p = at(d, h0 - 4)
+    const m = at(d - 9, (h0 + h1) / 2)
+    const q = at(d, h1 + 4)
+    const P = new Path2D()
+    P.moveTo(p[0], p[1])
+    P.quadraticCurveTo(m[0], m[1], q[0], q[1])
+    return P
+  }
+  const area = cuff(0)
+  const f1 = at(SLEEVE, h1 + 8)
+  const f0 = at(SLEEVE, h0 - 8)
+  area.lineTo(f1[0], f1[1])
+  area.lineTo(f0[0], f0[1])
+  area.closePath()
+  return {
+    skin: [straight([...w0, ...at(-3, h0)]), straight([...w1, ...at(-3, h1)])], // 손목 → 소매 속으로
+    cuff: cuff(0),
+    hem: cuff(7),
+    area,
+    sides: [
+      straight([...at(0, h0 - 4), ...f0]),
+      straight([...at(0, h1 + 4), ...f1]),
+    ],
+    from: at(0, (h0 + h1) / 2),
+    to: at(SLEEVE, (h0 + h1) / 2),
+  }
 }
-// 가리키는 손(검지 끝 = 원점, 손목은 +x)
-const POINT = {
-  arm: { a: [[150, 0], [230, -28]], b: [[148, 44], [228, 64]], cuff: [150, -4, 148, 48] },
-  all: [
-    { k: 'blob', p: [[74, -10], [106, -18], [136, -14], [152, 4], [150, 34], [130, 50], [100, 54], [78, 46], [66, 28], [68, 6]] },
-    { k: 'f', p: [[96, 4], [64, 3], [32, 0], [0, 0]], w: [24, 17] }, // 검지
-    { k: 'f', p: [[96, -6], [84, -22], [78, -32]], w: [22, 16] }, // 엄지
-  ],
-  detail: [[[72, 22], [84, 26], [98, 26]], [[72, 36], [84, 40], [98, 40]]],
-}
+
 let HANDS = null
 function buildHands() {
-  const bake = (list) =>
-    list.map((p) => {
-      if (p.k === 'blob') return pathFrom(crPts(p.p, 10, true))
-      if (p.k === 'el') {
-        const P = new Path2D()
-        P.ellipse(p.e[0], p.e[1], p.e[2], p.e[3], p.e[4], 0, Math.PI * 2)
-        return P
-      }
-      return finger(p.p, p.w[0], p.w[1])
-    })
-  const prep = (h) => ({ arm: h.arm, all: bake(h.all), detail: h.detail.map((d) => pathFrom(crPts(d, 10, false), false)) })
-  const body = new Path2D()
-  body.rect(12, -4.5, 112, 9)
-  const cap = new Path2D()
-  cap.roundRect(0, -4.5, 11, 9, 3)
-  const wood = new Path2D()
-  wood.moveTo(0, 0)
-  wood.lineTo(12, -4.5)
-  wood.lineTo(12, 4.5)
-  wood.closePath()
-  const lead = new Path2D()
-  lead.moveTo(0, 0)
-  lead.lineTo(3.6, -1.3)
-  lead.lineTo(3.6, 1.3)
-  lead.closePath()
-  HANDS = { write: prep(WRITE), point: prep(POINT), pencil: { body, cap, wood, lead } }
+  HANDS = {}
+  Object.entries(HAND_SHAPES).forEach(([kind, h]) => {
+    HANDS[kind] = {
+      hand: h.hand.map((a) => curve(a)),
+      nail: h.nail.map((a) => curve(a)),
+      pen: h.pen.map(straight),
+      cover: [...h.mh, ...h.mp].map((a) => curve(a, true)),
+      sleeve: sleeveOf(h),
+    }
+  })
 }
 
-function eraseFill(ctx, P) {
-  ctx.save()
-  ctx.globalCompositeOperation = 'destination-out'
-  ctx.fillStyle = '#000'
-  ctx.fill(P)
-  ctx.restore()
+/** 손 좌표계로 옮기고, 손 좌표 1단위가 화면 몇 px인지 돌려줍니다. */
+function place(ctx, x, y, sc, rot, flipY) {
+  const k = sc * HAND_SIZE
+  ctx.translate(x, y)
+  ctx.rotate(rot)
+  ctx.scale(k, flipY ? -k : k)
+  return k
 }
-
-/** 조각들의 "합친 윤곽": 굵은 선으로 모두 긋고 안쪽을 지워, 겹친 자리의 마디 선 없이 바깥 윤곽만 남깁니다(안쪽 = 손 아래 글자도 가려짐). */
-function unionOutline(ctx, paths) {
-  if (!paths.length) return
-  ctx.save()
-  ctx.lineJoin = 'round'
-  ctx.lineWidth = 2.5
-  ctx.strokeStyle = 'rgba(255,255,255,0.92)'
-  paths.forEach((P) => ctx.stroke(P))
+function fadeAlong(ctx, S, col, a) {
+  const g = ctx.createLinearGradient(S.from[0], S.from[1], S.to[0], S.to[1])
+  g.addColorStop(0, rgba(col, a))
+  g.addColorStop(1, rgba(col, 0))
+  return g
+}
+/** 손과 소매가 놓인 자리를 비웁니다(아래 글자가 비치지 않게). */
+function clearUnder(ctx, H) {
   ctx.globalCompositeOperation = 'destination-out'
   ctx.fillStyle = '#000'
-  paths.forEach((P) => ctx.fill(P))
-  ctx.restore()
+  H.cover.forEach((P) => ctx.fill(P))
+  ctx.fillStyle = fadeAlong(ctx, H.sleeve, [0, 0, 0], 1)
+  ctx.fill(H.sleeve.area)
 }
 
 /** 손 하나를 "완전히 또렷하게" 그립니다. kind: 'point' | 'eraser' | 'pencil' */
 function paintHand(ctx, kind, x, y, sc, rot, col, flipY) {
   if (!HANDS) buildHands()
-  const H = kind === 'point' ? HANDS.point : HANDS.write
+  const H = HANDS[kind]
+  const S = H.sleeve
   ctx.save()
-  ctx.translate(x, y)
-  ctx.rotate(rot)
-  ctx.scale(sc, flipY ? -sc : sc)
+  const k = place(ctx, x, y, sc, rot, flipY)
+  const px = (v) => (v * Math.max(0.8, sc / 0.75)) / k // 손 크기와 상관없이 선 굵기를 화면 px로
   ctx.lineJoin = 'round'
   ctx.lineCap = 'round'
-  // 팔: 소매 끝 띠(학습자 색) + 옅어지는 두 줄
-  ;[H.arm.a, H.arm.b].forEach((e) => {
-    const g = ctx.createLinearGradient(e[0][0], e[0][1], e[1][0], e[1][1])
-    g.addColorStop(0, 'rgba(255,255,255,0.8)')
-    g.addColorStop(1, 'rgba(255,255,255,0)')
-    ctx.strokeStyle = g
-    ctx.lineWidth = 1.4
-    ctx.beginPath()
-    ctx.moveTo(e[0][0], e[0][1])
-    ctx.lineTo(e[1][0], e[1][1])
-    ctx.stroke()
-  })
+  ctx.save()
+  clearUnder(ctx, H)
+  ctx.restore()
+  // 소매(학습자 색)
+  ctx.strokeStyle = fadeAlong(ctx, S, col, 0.95)
+  ctx.lineWidth = px(1.6)
+  S.sides.forEach((P) => ctx.stroke(P))
+  ctx.strokeStyle = rgba(col, 0.55)
+  ctx.lineWidth = px(1)
+  ctx.stroke(S.hem)
+  // 연필(학습자 색) → 손(흰 선) → 손톱(옅은 선)
   ctx.strokeStyle = rgba(col, 0.95)
-  ctx.lineWidth = 3.4
-  ctx.beginPath()
-  ctx.moveTo(H.arm.cuff[0], H.arm.cuff[1])
-  ctx.lineTo(H.arm.cuff[2], H.arm.cuff[3])
-  ctx.stroke()
-  if (kind !== 'point') {
-    const pc = HANDS.pencil
-    ctx.lineWidth = 1.3
-    ctx.strokeStyle = rgba(col, 0.95)
-    eraseFill(ctx, pc.body)
-    ctx.stroke(pc.body)
-    if (kind === 'eraser') {
-      eraseFill(ctx, pc.cap)
-      ctx.stroke(pc.cap)
-    } else {
-      eraseFill(ctx, pc.wood)
-      ctx.stroke(pc.wood)
-      ctx.fillStyle = 'rgba(255,255,255,0.95)'
-      ctx.fill(pc.lead)
-    }
-  }
-  unionOutline(ctx, H.all)
-  ctx.lineWidth = 1.1
-  ctx.strokeStyle = 'rgba(255,255,255,0.5)'
-  H.detail.forEach((P) => ctx.stroke(P))
+  ctx.lineWidth = px(1.3)
+  H.pen.forEach((P) => ctx.stroke(P))
+  ctx.strokeStyle = 'rgba(255,255,255,0.94)'
+  ctx.lineWidth = px(1.5)
+  H.hand.forEach((P) => ctx.stroke(P))
+  S.skin.forEach((P) => ctx.stroke(P))
+  ctx.strokeStyle = 'rgba(255,255,255,0.45)'
+  ctx.lineWidth = px(1)
+  H.nail.forEach((P) => ctx.stroke(P))
+  ctx.strokeStyle = rgba(col, 0.95)
+  ctx.lineWidth = px(1.9)
+  ctx.stroke(S.cuff)
   ctx.restore()
 }
 
 /** 손이 놓인 자리의 글자를 가립니다(alpha만큼). */
 function eraseUnder(ctx, kind, x, y, sc, rot, flipY, alpha) {
-  const H = kind === 'point' ? HANDS.point : HANDS.write
   ctx.save()
-  ctx.translate(x, y)
-  ctx.rotate(rot)
-  ctx.scale(sc, flipY ? -sc : sc)
+  place(ctx, x, y, sc, rot, flipY)
   ctx.globalAlpha = alpha
-  ctx.globalCompositeOperation = 'destination-out'
-  ctx.fillStyle = '#000'
-  H.all.forEach((P) => ctx.fill(P))
-  if (kind !== 'point') {
-    ctx.fill(HANDS.pencil.body)
-    ctx.fill(kind === 'eraser' ? HANDS.pencil.cap : HANDS.pencil.wood)
-  }
+  clearUnder(ctx, HANDS[kind])
   ctx.restore()
 }
 
@@ -511,20 +454,20 @@ function draw(ctx, s, t) {
   {
     const k = inOut(...T.point)
     const tap = Math.sin(Math.PI * pr(t, 2.2, 2.6)) * 4
-    drawHand(ctx, s, 'point', xI + wI * 0.1 - tap * 0.5 - (1 - k) * 60 * sc, y + fs * 0.12 + tap * 0.5 + (1 - k) * 60 * sc, sc, Math.PI * 0.74, COL.A, true, k)
+    drawHand(ctx, s, 'point', xI + wI * 0.1 - tap * 0.5 - (1 - k) * 60 * sc, y + fs * 0.12 + tap * 0.5 + (1 - k) * 60 * sc, sc, Math.PI * 0.73, COL.A, true, k)
   }
   // 2) 하늘빛 손이 지우개로 "I"를 지움
   {
     const k = inOut(...T.eraser)
     const rub = t > T.rub[0] && t < T.rub[1] ? Math.sin((t - T.rub[0]) * 30) * 6 * sc : 0
-    drawHand(ctx, s, 'eraser', xI + wI / 2 + rub + (1 - k) * 70 * sc, y - fs * 0.3 + (1 - k) * 70 * sc, sc * 0.92, Math.PI * 0.34, COL.B, true, k)
+    drawHand(ctx, s, 'eraser', xI + wI / 2 + rub + (1 - k) * 70 * sc, y - fs * 0.3 + (1 - k) * 70 * sc, sc * 0.92, 0.62, COL.B, true, k)
   }
   // 3) 장밋빛 손이 연필로 "We"를 씀
   {
     const k = inOut(...T.pencil)
     const bob = t > T.write[0] && t < T.write[1] ? Math.sin((t - T.write[0]) * 26) * 2.6 * sc : 0
     const tipX = xWe + wWe * we
-    drawHand(ctx, s, 'pencil', tipX + (1 - k) * 70 * sc, y - fs * 0.22 + bob - (1 - k) * 70 * sc, sc * 0.92, -0.72, COL.C, false, k)
+    drawHand(ctx, s, 'pencil', tipX + (1 - k) * 70 * sc, y - fs * 0.22 + bob - (1 - k) * 70 * sc, sc * 0.92, -0.62, COL.C, false, k)
   }
 }
 
