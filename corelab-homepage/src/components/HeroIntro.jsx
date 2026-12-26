@@ -156,6 +156,41 @@ function mobileBreak(wordList) {
   return best
 }
 
+/**
+ * 인트로용 모토: 같은 문장을 단어 · 글자 단위로 나눠 둡니다. HeroTrace가 이 글자들의 색과 위치를 바꿔 가며 보여줍니다.
+ * (mt-hand · mt-pen · mt-rest 세 겹은 손 · 연필 아래, 아직 안 쓴 자리의 글자를 가리는 데 씁니다)
+ */
+function traceMotto(text) {
+  const ws = text.trim().split(/\s+/)
+  const at = mobileBreak(ws)
+  return (
+    <span className="mt-hand">
+      <span className="mt-pen">
+        <span className="mt-rest">
+          {ws.map((w, i) => (
+            <Fragment key={i}>
+              <span className="mt-w">
+                {Array.from(w, (c, j) => (
+                  <span key={j} className="mt-ch">
+                    {c}
+                  </span>
+                ))}
+                {w === 'We' && (
+                  <span className="mt-i" aria-hidden="true">
+                    I
+                  </span>
+                )}
+              </span>
+              {i < ws.length - 1 && ' '}
+              {i === at && <br className="hero-br" />}
+            </Fragment>
+          ))}
+        </span>
+      </span>
+    </span>
+  )
+}
+
 /** 글자 사이에 모바일에서만 줄바꿈이 되는 자리(<br class="hero-br">)를 넣어 돌려줍니다. */
 function withMobileBreak(text) {
   const ws = text.trim().split(/\s+/)
@@ -561,7 +596,7 @@ export default function HeroIntro({ labName = '', tagline = '', affiliation = []
                 : tagline}
             </p>
           )}
-          {motto && <p className="hero-motto">{withMobileBreak(motto)}</p>}
+          {motto && <p className="hero-motto">{animated ? traceMotto(motto) : withMobileBreak(motto)}</p>}
           {mottoSub ? (
             <div className="hero-affiliation hero-aff-compact">
               <p className="hero-motto-kr">{mottoSub}</p>

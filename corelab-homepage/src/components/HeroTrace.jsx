@@ -11,10 +11,10 @@ import { HAND_SHAPES } from './heroHands'
  *  3.6–4.9s   장밋빛 손이 연필로 "We"를 씀
  *  4.7–5.25s  "Together"가 이어짐
  *  5.3–6.4s   문장이 흰색으로 모이며 모토 자리로 내려앉음 → 그 위로 CoRe Lab이 솟아오름(CSS)
- *  6.4s       캔버스의 문장 = 실제 모토(.hero-motto)가 같은 자리에서 이어받음. 캔버스는 지우고 멈춤
+ *  6.4s       문장이 제자리에 도착. 글자는 처음부터 실제 모토(.hero-motto) 하나라 바꿔치기가 없음. 캔버스는 손만 그리고 멈춤
  *
  * 손은 "학습자"입니다. 실제 손 비례의 윤곽을 가는 흰 선으로 그리고(heroHands.js), 소매와 연필만 학습자 색(금 · 하늘 · 장밋빛)으로 칠합니다.
- * 문장은 화면에 실제로 그려진 모토(.hero-motto)의 글꼴 · 크기 · 줄바꿈을 그대로 읽어 씁니다
+ * 캔버스는 손과 지우개 가루만 그리고, 글자의 색 · 위치는 실제 모토(.hero-motto)의 글자를 직접 바꿉니다
  * (관리자가 모토를 바꿔도 "We"가 들어 있으면 같은 연출, 없으면 손 없이 문장만 써서 내려앉습니다).
  * 클릭 건너뛰기 · 재방문 · 동작 줄이기는 HeroIntro.jsx가 처리합니다(이 경우 캔버스는 그리지 않음).
  */
@@ -23,7 +23,7 @@ const END = 6.6
 // 바깥(HeroIntro · hero-trace.css)과 맞춘 시각(초)
 export const TRACE_RULE = 5.9 // 이름 아래 흰 가로선이 나타나는 때
 export const GATHER_AT = 0 // 캔버스 시계가 시작되는 순간 = HeroIntro의 "시작" 신호
-const SWAP = 6.4 // 캔버스 문장 → 실제 모토로 바뀌는 때
+const SWAP = 6.4 // 모토가 제자리에 도착해 CSS 색(흰색 → 민트)에 넘겨지는 때
 
 const COL = {
   A: [233, 196, 106], // 금
@@ -235,35 +235,6 @@ function restRect(el, cvRect) {
   return { left: r.left - cvRect.left - tx, top: r.top - cvRect.top - ty, width: r.width, height: r.height }
 }
 
-/** 모토 속 단어들이 화면에서 몇 번째 줄에 놓이는지(모바일의 두 줄 모토 포함)를 읽습니다. */
-function readWords(el, dy, dxLeft) {
-  const words = []
-  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
-  let node = walker.nextNode()
-  while (node) {
-    const re = /\S+/g
-    let m = re.exec(node.data)
-    while (m) {
-      const rg = document.createRange()
-      rg.setStart(node, m.index)
-      rg.setEnd(node, m.index + m[0].length)
-      const rc = rg.getClientRects()[0]
-      words.push({ w: m[0], top: (rc ? rc.top : 0) - dy, left: rc ? rc.left - dxLeft : undefined })
-      m = re.exec(node.data)
-    }
-    node = walker.nextNode()
-  }
-  const tops = []
-  words.forEach((w) => {
-    if (!tops.some((t) => Math.abs(t - w.top) < 4)) tops.push(w.top)
-  })
-  tops.sort((a, b) => a - b)
-  words.forEach((w) => {
-    w.line = tops.findIndex((t) => Math.abs(t - w.top) < 4)
-  })
-  return words
-}
-
 /** 화면 크기 · 글꼴이 정해진 뒤 한 번(창 크기가 바뀌면 다시) 장면의 자리를 잽니다. */
 function layout(ctx, s, host, cv) {
   const cvRect = cv.getBoundingClientRect()
@@ -285,12 +256,25 @@ function layout(ctx, s, host, cv) {
   const LH = Number.isFinite(lhRaw) ? lhRaw : asc + desc
   s.LH = LH
 
-  const mr = restRect(mottoEl, cvRect)
-  // 화면에 그려진 모토 줄의 위치(등장 효과의 이동분은 뺌). 줄 안 글자 영역의 위쪽 = 이 값, 기준선 = 이 값 + 글꼴 ascent
-  const dy = mottoEl.getBoundingClientRect().top - mr.top
-  // 단어의 가로 자리도 실제 모토(DOM)에서 그대로 읽어 옴 — 캔버스가 따로 계산하면 단어마다 1~2px씩 어긋나 색이 바뀔 때 글자가 움직여 보임
-  const dx = mottoEl.getBoundingClientRect().left - cvRect.left - mr.left
-  const words = readWords(mottoEl, dy, cvRect.left + dx)
+  resetMotto(mottoEl) // 이동 · 가림이 걸려 있으면 풀고 원래 자리를 잽니다.
+  s.cv = cv
+  s.motto = mottoEl
+  s.wraps = ['.mt-hand', '.mt-pen', '.mt-rest'].map((q) => mottoEl.querySelector(q))
+  s.iEl = mottoEl.querySelector('.mt-i')
+  const words = Array.from(mottoEl.querySelectorAll('.mt-w'), (el) => {
+    const r = el.getClientRects()[0]
+    const chars = Array.from(el.querySelectorAll('.mt-ch'))
+    return { el, chars, w: chars.map((c) => c.textContent).join(''), top: r.top - cvRect.top, left: r.left - cvRect.left, width: r.width }
+  })
+  if (!words.length) return false
+  const tops = []
+  words.forEach((w) => {
+    if (!tops.some((t) => Math.abs(t - w.top) < 4)) tops.push(w.top)
+  })
+  tops.sort((a, b) => a - b)
+  words.forEach((w) => {
+    w.line = tops.findIndex((t) => Math.abs(t - w.top) < 4)
+  })
   const lines = []
   words.forEach((w) => {
     ;(lines[w.line] = lines[w.line] || []).push(w)
@@ -304,8 +288,8 @@ function layout(ctx, s, host, cv) {
     if (i === weIdx + 1) return { ...w, grp: 'learn', gi: 0 }
     return { ...w, grp: 'tog', gi: i - weIdx - 2 }
   })
-  s.lines = lines.map((_, li) => roles.filter((w) => w.line === li))
-  s.nLines = s.lines.length
+  s.roles = roles
+  s.nLines = lines.length
   s.groups = {}
   roles.forEach((r) => {
     ;(s.groups[r.grp] = s.groups[r.grp] || []).push(r)
@@ -317,9 +301,53 @@ function layout(ctx, s, host, cv) {
   s.endBase = (i) => lineTops[i] + asc
   const y0 = nr.top + nr.height * 0.62
   s.startBase = (i) => y0 + (i - (s.nLines - 1) / 2) * pitch
-  s.cx = mr.left + mr.width / 2
   s.sc = (0.85 * fs) / 58
   return true
+}
+
+// ───────────────────────── 모토 글자 다루기 ─────────────────────────
+// 글자는 처음부터 끝까지 실제 모토(DOM) 하나만 씁니다. 캔버스에 따로 그렸다가 바꿔치기하지 않으므로
+// 색이 바뀔 때 깜빡이거나 위치가 어긋나는 일이 없습니다. 캔버스는 손과 지우개 가루만 그립니다.
+function resetMotto(el) {
+  el.querySelectorAll('.mt-w, .mt-ch, .mt-i, .mt-hand, .mt-pen, .mt-rest').forEach((n) => n.removeAttribute('style'))
+}
+
+function paintChar(el, color) {
+  if (el && el.style.color !== color) el.style.color = color
+}
+
+/** 손 모양(다각형)을 화면 좌표로 옮깁니다. place()와 같은 변환입니다. */
+function toScreen(a, x, y, sc, rot, flipY) {
+  const k = sc * HAND_SIZE
+  const c = Math.cos(rot) * k
+  const n = Math.sin(rot) * k
+  const f = flipY ? -1 : 1
+  const out = []
+  for (let i = 0; i < a.length; i += 2) out.push([x + c * a[i] - n * f * a[i + 1], y + n * a[i] + c * f * a[i + 1]])
+  return out
+}
+
+/** 구멍(다각형)들 자리만 비운 clip-path. 바깥 테두리와 반대 방향으로 돌아야 구멍이 됩니다. */
+function clipOutside(el, polys, cvRect) {
+  if (!el) return
+  if (!polys.length) {
+    if (el.style.clipPath) el.style.clipPath = ''
+    return
+  }
+  const r = el.getBoundingClientRect()
+  const ox = r.left - cvRect.left
+  const oy = r.top - cvRect.top
+  let d = 'M-4000 -4000H4000V4000H-4000Z'
+  polys.forEach((p) => {
+    let area = 0
+    p.forEach(([x, y], i) => {
+      const [u, v] = p[(i + 1) % p.length]
+      area += x * v - u * y
+    })
+    const q = area > 0 ? [...p].reverse() : p
+    d += 'M' + q.map(([x, y]) => `${(x - ox).toFixed(1)} ${(y - oy).toFixed(1)}`).join('L') + 'Z'
+  })
+  el.style.clipPath = `path('${d}')`
 }
 
 /** 단어 묶음(grp)에 타이핑 진행을 나눠 줍니다: 단어별로 지금 보이는 글자 수(소수 = 마지막 글자가 나타나는 중) */
@@ -336,17 +364,11 @@ function typedCount(group, p) {
 function draw(ctx, s, t) {
   const { W, H, fs } = s
   ctx.clearRect(0, 0, W, H)
-  ctx.font = s.font
-  if ('letterSpacing' in ctx) ctx.letterSpacing = `${s.ls}px`
-  ctx.textBaseline = 'alphabetic'
   const G = s.groups
   const white = smooth(t, T.white[0], T.white[1])
   const move = smooth(t, T.move[0], T.move[1])
   const hands = s.hasWe
 
-  const wI = ctx.measureText('I').width
-  const wWe = ctx.measureText('We').width
-  const spW = ctx.measureText(' ').width
   const iVis = pr(t, T.learn[0], T.learn[0] + 0.15)
   const erased = smooth(t, T.rub[0], T.rub[1])
   const we = pr(t, T.write[0], T.write[1])
@@ -365,73 +387,53 @@ function draw(ctx, s, t) {
   })
 
   const colOf = (grp) => (grp === 'sh' ? COL.B : grp === 'we' ? COL.C : s.hasWe ? COL.A : COL.B)
-  const shown = (r) => {
-    if (r.grp === 'we') return null
-    const n = cnt[r.grp][r.gi]
-    if (n <= 0) return null
-    const f = Math.floor(n)
-    const txt = r.w.slice(0, f)
-    const part = f < r.w.length ? r.w[f] : ''
-    const frac = n - f
-    const w = ctx.measureText(txt).width + (part ? ctx.measureText(part).width * frac : 0)
-    return { txt, part, frac, w }
-  }
+  const finalA = 0.9 // 실제 모토의 투명도(rgba(255,255,255,.9))와 맞춤
+  const a = 1 - (1 - finalA) * white
 
   const pos = {} // 손이 따라갈 자리
-  s.lines.forEach((line, li) => {
-    // 모든 단어의 자리는 "완성된 문장" 기준으로 처음부터 고정입니다.
-    // 그래서 "I Learn"이 먼저 최종 자리에 나타나고, 나중에 나오는 글자 · "We"가 들어와도 다른 글자는 움직이지 않습니다.
-    const items = line.map((r) => {
-      if (r.grp === 'we') return { r, w: wWe, we: true }
-      return { r, sh: shown(r), w: ctx.measureText(r.w).width }
-    })
-    let total = 0
-    items.forEach((it, i) => {
-      it.gap = i > 0 ? spW : 0
-      total += it.gap + it.w
-    })
-    const y = s.startBase(li) + (s.endBase(li) - s.startBase(li)) * move
-    let x = s.cx - total / 2
-    items.forEach((it) => {
-      x += it.gap
-      if (Number.isFinite(it.r.left)) x = it.r.left
-      const c = mixW(colOf(it.r.grp), white)
-      const finalA = 0.9 // 실제 모토의 투명도(rgba(255,255,255,.9))와 맞춤
-      const a = 1 - (1 - finalA) * white
-      if (it.we) {
-        // "I"는 "We" 자리의 오른쪽 끝에 붙여 두어, 처음에는 "I Learn"이 자연스럽게 읽히고 "We"가 들어올 왼쪽 자리는 비워 둡니다.
-        const xWe = x
-        const xI = x + (wWe - wI)
-        if (erased < 1) {
-          ctx.fillStyle = rgba(mixW(COL.A, white), (1 - erased) * iVis)
-          ctx.fillText('I', xI, y)
-        }
-        if (we > 0) {
-          ctx.save()
-          ctx.beginPath()
-          ctx.rect(xWe - 2, y - fs, wWe * we + 2, fs * 1.4)
-          ctx.clip()
-          ctx.fillStyle = rgba(mixW(COL.C, white), a)
-          ctx.fillText('We', xWe, y)
-          ctx.restore()
-        }
-        pos.xI = xI
-        pos.xWe = xWe
-        pos.y = y
-      } else if (it.sh) {
-        ctx.fillStyle = rgba(c, a)
-        ctx.fillText(it.sh.txt, x, y)
-        if (it.sh.part && it.sh.frac > 0) {
-          ctx.fillStyle = rgba(c, a * it.sh.frac)
-          ctx.fillText(it.sh.part, x + ctx.measureText(it.sh.txt).width, y)
-        }
-      }
-      x += it.w
-    })
+  s.roles.forEach((r) => {
+    // 모든 단어의 가로 자리는 "완성된 문장" 그대로이고, 시작 위치에서 모토 자리까지 위아래로만 움직입니다.
+    const y = s.startBase(r.line) + (s.endBase(r.line) - s.startBase(r.line)) * move
+    const off = y - s.endBase(r.line)
+    r.el.style.top = `${off.toFixed(2)}px`
+    const c = mixW(colOf(r.grp), white)
+    if (r.grp === 'we') {
+      r.chars.forEach((ch) => paintChar(ch, we > 0 ? rgba(c, a) : 'transparent'))
+      // "I"는 "We" 자리의 오른쪽 끝에 붙여 두어, 처음에는 "I Learn"이 자연스럽게 읽히고 "We"가 들어올 왼쪽 자리는 비워 둡니다.
+      paintChar(s.iEl, rgba(mixW(COL.A, white), (1 - erased) * iVis))
+      pos.wI = s.iEl ? s.iEl.getBoundingClientRect().width : 0
+      pos.wWe = r.width
+      pos.xWe = r.left
+      pos.xI = r.left + r.width - pos.wI
+      pos.y = y
+    } else {
+      const n = cnt[r.grp][r.gi]
+      const f = Math.floor(n)
+      r.chars.forEach((ch, i) => paintChar(ch, i < f ? rgba(c, a) : i === f && n > f ? rgba(c, a * (n - f)) : 'transparent'))
+    }
   })
 
+  const cvRect = s.cv.getBoundingClientRect()
+  const handHoles = []
+  const penHoles = []
+  const restHoles = []
+  // "We"는 연필이 지나간 데까지만 보입니다.
+  if (we > 0 && we < 1) {
+    const x0 = pos.xWe + pos.wWe * we
+    const x1 = pos.xWe + pos.wWe + 4
+    restHoles.push([[x0, pos.y - fs], [x1, pos.y - fs], [x1, pos.y + fs * 0.4], [x0, pos.y + fs * 0.4]])
+  }
+  /** 손을 그리고, 그 아래 글자가 비치지 않도록 가릴 자리를 모아 둡니다. */
+  const hand = (kind, x, y, sc, rot, col, flipY, k) => {
+    drawHand(ctx, s, kind, x, y, sc, rot, col, flipY, k)
+    if (k < 0.35) return
+    HAND_SHAPES[kind].mh.forEach((p) => handHoles.push(toScreen(p, x, y, sc, rot, flipY)))
+    HAND_SHAPES[kind].mp.forEach((p) => penHoles.push(toScreen(p, x, y, sc, rot, flipY)))
+  }
+  const clipAll = () => [handHoles, penHoles, restHoles].forEach((p, i) => clipOutside(s.wraps[i], p, cvRect))
+
   if (!hands || pos.y === undefined) return
-  const { xI, xWe, y } = pos
+  const { xI, xWe, y, wI, wWe } = pos
   const sc = s.sc
   const inOut = (a, b, e = 0.35) => Math.min(easeOut(pr(t, a, a + e)), 1 - ease(pr(t, b - e, b)))
 
@@ -454,21 +456,22 @@ function draw(ctx, s, t) {
   {
     const k = inOut(...T.point)
     const tap = Math.sin(Math.PI * pr(t, 2.2, 2.6)) * 4
-    drawHand(ctx, s, 'point', xI + wI * 0.1 - tap * 0.5 - (1 - k) * 60 * sc, y + fs * 0.12 + tap * 0.5 + (1 - k) * 60 * sc, sc, Math.PI * 0.73, COL.A, true, k)
+    hand('point', xI + wI * 0.1 - tap * 0.5 - (1 - k) * 60 * sc, y + fs * 0.12 + tap * 0.5 + (1 - k) * 60 * sc, sc, Math.PI * 0.73, COL.A, true, k)
   }
   // 2) 하늘빛 손이 지우개로 "I"를 지움
   {
     const k = inOut(...T.eraser)
     const rub = t > T.rub[0] && t < T.rub[1] ? Math.sin((t - T.rub[0]) * 30) * 6 * sc : 0
-    drawHand(ctx, s, 'eraser', xI + wI / 2 + rub + (1 - k) * 70 * sc, y - fs * 0.3 + (1 - k) * 70 * sc, sc * 0.92, 0.62, COL.B, true, k)
+    hand('eraser', xI + wI / 2 + rub + (1 - k) * 70 * sc, y - fs * 0.3 + (1 - k) * 70 * sc, sc * 0.92, 0.62, COL.B, true, k)
   }
   // 3) 장밋빛 손이 연필로 "We"를 씀
   {
     const k = inOut(...T.pencil)
     const bob = t > T.write[0] && t < T.write[1] ? Math.sin((t - T.write[0]) * 26) * 2.6 * sc : 0
     const tipX = xWe + wWe * we
-    drawHand(ctx, s, 'pencil', tipX + (1 - k) * 70 * sc, y - fs * 0.22 + bob - (1 - k) * 70 * sc, sc * 0.92, -0.62, COL.C, false, k)
+    hand('pencil', tipX + (1 - k) * 70 * sc, y - fs * 0.22 + bob - (1 - k) * 70 * sc, sc * 0.92, -0.62, COL.C, false, k)
   }
+  clipAll()
 }
 
 export default function HeroTrace({ animated, skipped = false, onGo, onStall }) {
@@ -507,6 +510,13 @@ export default function HeroTrace({ animated, skipped = false, onGo, onStall }) 
       ok = layout(ctx, s, host, cv)
     }
     const onResize = () => size()
+    const finish = () => {
+      ctx.clearRect(0, 0, s.W, s.H)
+      const m = s.motto
+      if (!m || m.classList.contains('mt-done')) return
+      resetMotto(m)
+      m.classList.add('mt-done')
+    }
     let t0 = 0
     let went = false
     let last = 0
@@ -534,10 +544,10 @@ export default function HeroTrace({ animated, skipped = false, onGo, onStall }) 
         went = true
         goRef.current?.()
       }
-      if (ok && t < SWAP + 0.1) draw(ctx, s, t)
-      else ctx.clearRect(0, 0, s.W, s.H)
+      if (ok && !s.motto.isConnected) ok = layout(ctx, s, host, cv)
+      if (ok && t < SWAP) draw(ctx, s, t)
+      else finish()
       if (t < END) raf = requestAnimationFrame(tick)
-      else ctx.clearRect(0, 0, s.W, s.H)
     }
     // 모토 글꼴이 준비된 뒤에 시계를 시작합니다(늦어도 1.2초). 그래야 문장 폭 · 자리가 정확합니다.
     const fontReady = Promise.race([
@@ -573,6 +583,7 @@ export default function HeroTrace({ animated, skipped = false, onGo, onStall }) 
       cancelAnimationFrame(raf)
       document.removeEventListener('visibilitychange', onVis)
       window.removeEventListener('resize', onResize)
+      if (s.motto) resetMotto(s.motto)
     }
   }, [animated, skipped])
   return <canvas ref={ref} className="hero-chalk hero-trace-canvas" aria-hidden="true" />
