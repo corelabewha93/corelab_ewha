@@ -75,7 +75,7 @@ export default function Celebration() {
       // 큰 글씨 폰트가 준비된 뒤 시작해야 글자가 갑자기 바뀌어 보이지 않습니다.
       try {
         await Promise.race([
-          document.fonts?.load("600 80px 'Playfair Display'"),
+          document.fonts?.load("600 80px 'CoRe Serif'"),
           new Promise((resolve) => setTimeout(resolve, 1500)),
         ])
       } catch {

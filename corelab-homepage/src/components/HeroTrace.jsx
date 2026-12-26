@@ -614,7 +614,7 @@ export default function HeroTrace({ animated, skipped = false, onGo, onStall }) 
     const fontReady = Promise.race([
       // 글꼴 파일을 못 받아 와도(폰 네트워크 문제 등) 인트로가 멈추지 않게 실패는 무시
       Promise.all([
-        document.fonts?.load?.('500 40px "Playfair Display"'),
+        document.fonts?.load?.('500 40px "CoRe Serif"'),
         document.fonts?.load?.('italic 500 40px "EB Garamond"'),
       ]).catch(() => {}),
       new Promise((r) => setTimeout(r, 1200)),
