@@ -76,7 +76,7 @@
 .hero-intro.hero-trace.hero-go.hero-phase-done .hero-after > :nth-child(1) {
   animation-delay: 6.2s;
 }
-/* 모토: 글자의 등장과 이동은 HeroTrace.jsx가 직접 함(motto.css). 문단 자체는 움직이지 않음 */
+/* 모토: 등장 연출은 캔버스(HeroTrace.jsx)가 맡음. 보이고 숨기는 규칙은 motto.css */
 .hero-intro.hero-trace.hero-phase-done .hero-after > :nth-child(2) {
   transform: none;
 }
