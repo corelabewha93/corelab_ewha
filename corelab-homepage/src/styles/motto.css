@@ -30,8 +30,8 @@
 }
 
 /* 모토 색: 이화 민트 기반 밝은 아쿠아 톤 #8FD3C6 (예전 #58B8A2에서 변경: 초록 배경에서 더 또렷하게) (글꼴·이탤릭·크기·위치는 그대로).
-   인트로에서는 캔버스가 흰색으로 써 내려온 문장을 같은 자리에서 이어받은 뒤,
-   1.2초에 걸쳐 흰색 → 민트로 조용히 물듭니다. */
+   인트로에서는 같은 글자가 처음부터 끝까지 쓰입니다(HeroTrace.jsx).
+   흰색으로 모토 자리에 내려앉은 뒤, 1.2초에 걸쳐 흰색 → 민트로 조용히 물듭니다. */
 .hero-intro .hero-motto {
   color: #8fd3c6;
 }
@@ -39,8 +39,35 @@
   from { color: rgba(255, 255, 255, 0.9); }
   to   { color: #8fd3c6; }
 }
+html .hero-intro.hero-trace.hero-phase-done .hero-after > :nth-child(2).hero-motto {
+  opacity: 1;
+}
 html .hero-intro.hero-trace.hero-go.hero-phase-done .hero-after > :nth-child(2).hero-motto {
-  animation: hero-tr-show 0.12s linear 6.4s both, hero-motto-tint 1.2s ease 6.4s both;
+  animation: hero-motto-tint 1.2s ease 6.4s both;
+}
+
+/* 인트로용 글자 조각 */
+.hero-motto .mt-hand,
+.hero-motto .mt-pen,
+.hero-motto .mt-rest {
+  display: block;
+}
+.hero-motto .mt-w {
+  position: relative;
+}
+.hero-motto .mt-ch,
+.hero-motto .mt-i {
+  -webkit-text-fill-color: currentColor;
+}
+.hero-motto .mt-i {
+  position: absolute;
+  top: 0;
+  right: 0;
+  color: transparent;
+}
+/* 인트로가 도는 동안, 아직 차례가 오지 않은 글자는 보이지 않게 */
+.hero-intro.hero-trace:not(.hero-skipped) .hero-motto:not(.mt-done) .mt-ch {
+  color: transparent;
 }
 
 /* 하단 학교 마크(영문 병기 버전): 영문 글씨가 읽히도록 이전(54px)보다 크게 */

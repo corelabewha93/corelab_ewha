@@ -76,12 +76,9 @@
 .hero-intro.hero-trace.hero-go.hero-phase-done .hero-after > :nth-child(1) {
   animation-delay: 6.2s;
 }
-/* 모토: 캔버스에서 내려앉은 문장과 같은 자리 · 같은 모양이라, 바로 그 자리에서 이어받음(움직임 · 번짐 없음) */
+/* 모토: 글자의 등장과 이동은 HeroTrace.jsx가 직접 함(motto.css). 문단 자체는 움직이지 않음 */
 .hero-intro.hero-trace.hero-phase-done .hero-after > :nth-child(2) {
   transform: none;
-}
-.hero-intro.hero-trace.hero-go.hero-phase-done .hero-after > :nth-child(2) {
-  animation: hero-tr-show 0.12s linear 6.4s both;
 }
 .hero-intro.hero-trace.hero-go.hero-phase-done .hero-after > :nth-child(3) {
   animation-delay: 6.5s;
