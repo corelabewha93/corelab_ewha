@@ -142,7 +142,11 @@ export default function Research() {
     const ed = EDITORS[key]
     const item = { ...values, id: original?.id ?? makeId(ed.prefix) }
     const verb = original ? '수정' : '추가'
-    await upsertItem(token, 'research.json', ed.dataKey ?? key, item, `${ed.label} ${verb}: ${ed.titleOf(item)}`)
+    const dataKey = ed.dataKey ?? key
+    // 새 논문 · 학위논문은 목록 맨 앞에 저장해, 그 연도의 맨 위에 보이게 합니다. (수정할 때는 자리가 바뀌지 않음)
+    await upsertItem(token, 'research.json', dataKey, item, `${ed.label} ${verb}: ${ed.titleOf(item)}`, {
+      prepend: !original && dataKey === 'publications',
+    })
   }
 
   const handleDelete = async () => {
