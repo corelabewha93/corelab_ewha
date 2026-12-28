@@ -1,9 +1,9 @@
-import { useMemo, useState } from 'react'
+import { useLayoutEffect, useMemo, useState } from 'react'
 import { useData } from '../../hooks/useData'
 import { useHashRoute, useQueryTab } from '../../router/useHashRoute'
 import { useAdminAuth } from '../../admin/AdminAuthContext'
-import { upsertItem, deleteItem, reorderItems } from '../../admin/collection'
-import { makeId } from '../../admin/dataStore'
+import { upsertItem, deleteItem } from '../../admin/collection'
+import { makeId, saveData } from '../../admin/dataStore'
 import { showToast } from '../../admin/toast'
 import { publicationFields, projectFields, patentFields, toolFields } from '../../admin/schemas'
 import Tabs from '../../components/Tabs'
@@ -16,8 +16,9 @@ import Publications from './Publications'
 import Projects from './Projects'
 import Patents from './Patents'
 import Tools from './Tools'
-import Theses, { moveThesisWithinYear } from './Theses'
+import Theses from './Theses'
 import AuthorResearch from './AuthorResearch'
+import { ORDER_TABS, applyDraft, itemsOf, moveInDraft, writeOrder } from './researchOrder'
 import { useLang, fillSeed } from '../../i18n/LangContext'
 
 const TABS = [
@@ -78,27 +79,53 @@ export default function Research() {
   }, [authorName, people, isAdmin, loc])
   const [editing, setEditing] = useState(null) // { key, item|null }
 
-  // 학위논문 "순서 바꾸기": 같은 연도 안에서 위/아래로 옮기고 저장합니다.
-  // draft = 바꾸는 중인 학위논문 id 순서 (아니면 null). 저장할 때는 학위논문이 있던 자리만 바꾸고
-  // 일반 논문 등 다른 항목의 순서는 그대로 둡니다.
+  // "순서 바꾸기"(모든 탭): draft = 바꾸는 중인 항목 id 순서 (아니면 null). 규칙은 researchOrder.js에 있습니다.
   const [draft, setDraft] = useState(null)
+  const [moved, setMoved] = useState(null) // 방금 옮긴 항목 { id, top } — top: 옮기기 전 화면에서의 높이
   const [savingOrder, setSavingOrder] = useState(false)
-  const ordering = tab === 'theses' && Boolean(draft)
+  const ordering = isAdmin && !authorName && Boolean(draft)
+  const orderItems = useMemo(() => itemsOf(data, tab), [data, tab])
 
-  const startOrdering = () =>
-    setDraft((data?.publications ?? []).filter((p) => p.type === 'other').map((p) => p.id))
+  const startOrdering = () => {
+    setMoved(null)
+    setDraft(orderItems.map((x) => x.id))
+  }
+  const stopOrdering = () => {
+    setDraft(null)
+    setMoved(null)
+  }
+
+  const reorderFor = useMemo(() => {
+    if (!ordering) return null
+    const { groupOf } = ORDER_TABS[tab]
+    const seq = applyDraft(orderItems, draft)
+    return (item) => {
+      const same = groupOf ? seq.filter((x) => groupOf(x) === groupOf(item)) : seq
+      return {
+        index: same.findIndex((x) => x.id === item.id),
+        count: same.length,
+        justMoved: moved?.id === item.id,
+        move: (to) => {
+          const el = document.querySelector(`[data-order-id="${CSS.escape(item.id)}"]`)
+          setMoved({ id: item.id, top: el?.getBoundingClientRect().top ?? null })
+          setDraft((ids) => moveInDraft(orderItems, ids, tab, item.id, to))
+        },
+      }
+    }
+  }, [ordering, tab, orderItems, draft, moved])
+
+  // 옮긴 항목이 화면에서 사라지지 않고 손가락(마우스) 밑에 그대로 있도록, 움직인 만큼 화면을 따라 옮깁니다.
+  useLayoutEffect(() => {
+    if (!moved || moved.top === null) return
+    const el = document.querySelector(`[data-order-id="${CSS.escape(moved.id)}"]`)
+    if (el) window.scrollBy({ top: el.getBoundingClientRect().top - moved.top, behavior: 'instant' })
+  }, [moved])
 
   const saveOrder = async () => {
     setSavingOrder(true)
     try {
-      const all = data?.publications ?? []
-      const thesisIds = all.filter((p) => p.type === 'other').map((p) => p.id)
-      // 바꾸는 사이 새로 생긴 학위논문은 맨 뒤에 둡니다.
-      const queue = [...draft.filter((id) => thesisIds.includes(id)), ...thesisIds.filter((id) => !draft.includes(id))]
-      let k = 0
-      const ids = all.map((p) => (p.type === 'other' ? queue[k++] : p.id))
-      await reorderItems(token, 'research.json', 'publications', ids, '학위논문 순서 변경')
-      setDraft(null)
+      await saveData(token, 'research.json', (latest) => writeOrder(latest, tab, draft), `${EDITORS[tab].label} 순서 변경`)
+      stopOrdering()
       showToast('순서를 저장했어요. 방문자 화면에는 1~2분 뒤 반영됩니다.')
     } catch (err) {
       showToast(`저장 실패: ${err.message}`, 6000)
@@ -180,7 +207,7 @@ export default function Research() {
           tabs={TABS}
           current={authorFilter ? '' : tab}
           onChange={(t) => {
-            setDraft(null)
+            stopOrdering()
             setTab(t)
           }}
         />
@@ -211,7 +238,8 @@ export default function Research() {
 
           {data && !authorFilter && ordering && (
             <p className="reorder-banner">
-              ▲ ▼ 버튼으로 순서를 바꾼 뒤, 오른쪽 아래 “순서 저장”을 눌러주세요. (같은 연도 안에서만 옮길 수 있어요. 위쪽일수록 먼저 보입니다)
+              버튼으로 순서를 바꾼 뒤, 오른쪽 아래 “순서 저장”을 눌러주세요. 위쪽일수록 먼저 보입니다.
+              {ORDER_TABS[tab].groupOf && ' (같은 연도 안에서만 옮길 수 있어요)'}
             </p>
           )}
 
@@ -223,6 +251,8 @@ export default function Research() {
                   items={data.publications}
                   onEdit={onEdit('publications')}
                   initialQuery={searchQuery}
+                  order={ordering ? draft : null}
+                  reorderFor={reorderFor}
                 />
               )}
               {tab === 'theses' && (
@@ -230,16 +260,24 @@ export default function Research() {
                   items={data.publications}
                   onEdit={onEdit('theses')}
                   order={ordering ? draft : null}
-                  onMove={(id, dir) =>
-                    setDraft((ids) => moveThesisWithinYear(data.publications, ids, id, dir))
-                  }
+                  reorderFor={reorderFor}
                 />
               )}
-              {tab === 'projects' && <Projects items={data.projects} onEdit={onEdit('projects')} />}
-              {tab === 'patents' && (
-                <Patents items={data.patents} onEdit={onEdit('patents')} onToggleHidden={togglePatentHidden} />
+              {tab === 'projects' && (
+                <Projects items={data.projects} onEdit={onEdit('projects')} order={ordering ? draft : null} reorderFor={reorderFor} />
               )}
-              {tab === 'tools' && <Tools items={data.tools} onEdit={onEdit('tools')} />}
+              {tab === 'patents' && (
+                <Patents
+                  items={data.patents}
+                  onEdit={onEdit('patents')}
+                  onToggleHidden={togglePatentHidden}
+                  order={ordering ? draft : null}
+                  reorderFor={reorderFor}
+                />
+              )}
+              {tab === 'tools' && (
+                <Tools items={data.tools} onEdit={onEdit('tools')} order={ordering ? draft : null} reorderFor={reorderFor} />
+              )}
             </>
           )}
         </div>
@@ -248,7 +286,7 @@ export default function Research() {
       <AdminFab>
         {ordering ? (
           <>
-            <button type="button" className="admin-fab-btn secondary" onClick={() => setDraft(null)} disabled={savingOrder}>
+            <button type="button" className="admin-fab-btn secondary" onClick={stopOrdering} disabled={savingOrder}>
               취소
             </button>
             <button type="button" className="admin-fab-btn" onClick={saveOrder} disabled={savingOrder}>
@@ -257,7 +295,7 @@ export default function Research() {
           </>
         ) : (
           <>
-            {tab === 'theses' && !authorFilter && (data?.publications ?? []).filter((p) => p.type === 'other').length > 1 && (
+            {!authorName && orderItems.length > 1 && (
               <button type="button" className="admin-fab-btn secondary" onClick={startOrdering}>
                 ↔ 순서 바꾸기
               </button>

@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { EditButton } from '../../components/admin/AdminControls'
 import { getIndexes } from './journalIndex'
 import { normalizeName } from './authorMatch'
+import ReorderControls from '../../components/admin/ReorderControls'
+import { applyDraft } from './researchOrder'
 import { useLang } from '../../i18n/LangContext'
 
 // 처음에는 가장 최근 몇 해의 연구만 펼쳐 두고, 그 이전은 "이전 연구 더보기"로 엽니다.
@@ -271,7 +273,8 @@ export function PubItem({ pub: raw, onEdit, terms = [], focus = null, authorTool
 
   return (
     <li
-      className={`pub-item admin-item${authorTool?.excluded ? ' pub-item-excluded' : ''}${reorder ? ' pub-item-reordering' : ''}`}
+      className={`pub-item admin-item${authorTool?.excluded ? ' pub-item-excluded' : ''}${reorder ? ' pub-item-reordering' : ''}${reorder?.justMoved ? ' is-just-moved' : ''}`}
+      data-order-id={reorder ? raw.id : undefined}
     >
       {!reorder && <EditButton onClick={() => onEdit(raw)} />}
       {authorTool && (
@@ -317,16 +320,7 @@ export function PubItem({ pub: raw, onEdit, terms = [], focus = null, authorTool
           </a>
         )}
       </div>
-      {reorder && (
-        <div className="reorder-controls pub-reorder-controls">
-          <button type="button" onClick={() => reorder.move(-1)} disabled={!reorder.canPrev} aria-label="위로">
-            ▲
-          </button>
-          <button type="button" onClick={() => reorder.move(1)} disabled={!reorder.canNext} aria-label="아래로">
-            ▼
-          </button>
-        </div>
-      )}
+      {reorder && <ReorderControls reorder={reorder} />}
     </li>
   )
 }
@@ -385,6 +379,7 @@ export function searchText(p) {
  * (학위논문은 Theses 탭에서 따로 보여줍니다.)
  *
  * embedded: "OOO의 연구 실적" 화면 안에 들어갈 때 — 상단 연구실 전체 통계를 숨깁니다.
+ * order · reorderFor: 관리자가 "순서 바꾸기" 중일 때만. 이때는 필터와 검색을 잠시 접고 전체를 보여줍니다.
  * focus: 모아보기 중인 사람 이름(비교용 Set). 저자 목록에서 그 이름만 초록색으로 표시합니다.
  */
 export default function Publications({
@@ -396,22 +391,25 @@ export default function Publications({
   authorTool = null,
   filter: controlledFilter,
   filterRow,
+  order = null,
+  reorderFor = null,
 }) {
   // filter: 위에서 종류(Journal/Conference/Book)를 정해 줄 때 쓰는 값. 없으면 이 화면이 직접 고릅니다.
   // filterRow: undefined면 기본 필터 칩, null이면 칩 없음, 그 밖의 값이면 그것을 대신 보여줍니다.
   const [ownFilter, setFilter] = useState('all')
-  const filter = controlledFilter ?? ownFilter
+  const ordering = Boolean(order)
+  const filter = ordering ? 'all' : controlledFilter ?? ownFilter
   const [query, setQuery] = useState(initialQuery)
   const [showAll, setShowAll] = useState(false)
   const moreRef = useRef(null)
   const { en, tr } = useLang()
-  const terms = useMemo(() => toTerms(query), [query])
+  const terms = useMemo(() => (ordering ? [] : toTerms(query)), [query, ordering])
 
   // 검색어가 주소에서 바뀌면 Research.jsx가 key를 바꿔 이 컴포넌트를 새로 그리므로
   // 필터와 검색칸은 자연스럽게 처음 상태로 돌아갑니다.
 
   // 학위논문(other)은 Theses 탭에서 따로 보여줍니다.
-  const pubs = useMemo(() => items.filter((p) => p.type !== 'other'), [items])
+  const pubs = useMemo(() => applyDraft(items.filter((p) => p.type !== 'other'), order), [items, order])
 
   const filtered = useMemo(
     () =>
@@ -488,7 +486,7 @@ export default function Publications({
       window.removeEventListener('resize', onScroll)
       root.style.removeProperty('--pubbar-h')
     }
-  }, [embedded, hasPubs])
+  }, [embedded, hasPubs, ordering])
 
   if (pubs.length === 0) return <p className="empty-state">{tr('등록된 논문이 없습니다.', 'No publications yet.')}</p>
 
@@ -497,7 +495,7 @@ export default function Publications({
     <div className={`pubs${embedded ? '' : ' pubs-pinned'}`}>
       {/* 실적 숫자(Journal Articles·KCI·…) 요약은 교수님 요청으로 뺌 (2026-10) */}
 
-      {pubs.length > 0 && (
+      {pubs.length > 0 && !ordering && (
         <div className={`pub-toolbar${embedded ? '' : ' pub-toolbar-pin'}`} ref={barRef}>
           {filterRow !== undefined ? (
             filterRow
@@ -542,15 +540,15 @@ export default function Publications({
       )}
 
       {!collapsible ? (
-        <YearGroups groups={byYear} onEdit={onEdit} terms={terms} focus={focus} authorTool={authorTool} />
+        <YearGroups groups={byYear} onEdit={onEdit} terms={terms} focus={focus} authorTool={authorTool} reorderFor={reorderFor} />
       ) : (
         <>
-          <YearGroups groups={recentGroups} onEdit={onEdit} terms={terms} focus={focus} authorTool={authorTool} />
+          <YearGroups groups={recentGroups} onEdit={onEdit} terms={terms} focus={focus} authorTool={authorTool} reorderFor={reorderFor} />
           <div ref={moreRef} />
           {showAll ? (
             <>
               <div className="pub-older">
-                <YearGroups groups={olderGroups} onEdit={onEdit} terms={terms} focus={focus} authorTool={authorTool} />
+                <YearGroups groups={olderGroups} onEdit={onEdit} terms={terms} focus={focus} authorTool={authorTool} reorderFor={reorderFor} />
               </div>
               <div className="pub-more">
                 <button type="button" className="pub-more-btn is-less" onClick={collapse} aria-expanded="true">

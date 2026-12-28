@@ -1,6 +1,8 @@
 import SafeImage, { resolveImageSrc } from '../../components/SafeImage'
 import { EditButton } from '../../components/admin/AdminControls'
 import { useAdminAuth } from '../../admin/AdminAuthContext'
+import ReorderControls from '../../components/admin/ReorderControls'
+import { applyDraft } from './researchOrder'
 import { useLang } from '../../i18n/LangContext'
 import TOOLS_SEED from './toolsSeed'
 import '../../styles/tools.css'
@@ -10,16 +12,17 @@ import '../../styles/tools.css'
  * 이름(+바로가기) → 개발자 → 개발 배경 → 설명 → 화면 사진(최대 2장, 사진 설명) → 태그
  * research.json의 tools가 비어 있으면 기본 항목(toolsSeed.js)을 보여줍니다.
  */
-export default function Tools({ items = [], onEdit }) {
+export default function Tools({ items = [], onEdit, order = null, reorderFor = null }) {
   const { tr, loc } = useLang()
   const { isAdmin } = useAdminAuth()
-  const list = items.length > 0 ? items : TOOLS_SEED
+  const list = items.length > 0 ? applyDraft(items, order) : TOOLS_SEED
   if (list.length === 0) return <p className="empty-state">{tr('등록된 시스템/도구가 없습니다.', 'No systems or tools yet.')}</p>
 
   return (
     <div className="tools-list">
       {list.map((raw) => {
         const tool = loc(raw, 'tools')
+        const reorder = reorderFor?.(raw)
         const figs = [
           [tool.image, tool.imageCaption],
           [tool.image2, tool.image2Caption],
@@ -29,8 +32,12 @@ export default function Tools({ items = [], onEdit }) {
           .map((line) => (line ?? '').trim())
           .filter(Boolean)
         return (
-          <article key={tool.id} className="card tool-feature admin-item">
-            <EditButton onClick={() => onEdit(raw)} />
+          <article
+            key={tool.id}
+            className={`card tool-feature admin-item${reorder?.justMoved ? ' is-just-moved' : ''}`}
+            data-order-id={reorder ? raw.id : undefined}
+          >
+            {!reorder && <EditButton onClick={() => onEdit(raw)} />}
             <div className="tool-head">
               <h3 className="tool-name">{tool.name}</h3>
               {tool.link && (
@@ -78,6 +85,7 @@ export default function Tools({ items = [], onEdit }) {
                 ))}
               </div>
             )}
+            {reorder && <ReorderControls reorder={reorder} />}
           </article>
         )
       })}

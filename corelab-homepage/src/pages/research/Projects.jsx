@@ -2,6 +2,8 @@ import { EditButton } from '../../components/admin/AdminControls'
 import { PROJECT_MEMBER_ROLES } from '../../admin/schemas'
 import FocusNames from './FocusNames'
 import { rosteredMembers, STUDENT_ROLES } from './studentRoster'
+import ReorderControls from '../../components/admin/ReorderControls'
+import { applyDraft, projectDate, sortByOrder } from './researchOrder'
 import { useLang } from '../../i18n/LangContext'
 
 const ROLE_EN = { 박사후연구원: 'Postdoctoral Researchers', 학생연구원: 'Student Researchers' }
@@ -60,16 +62,18 @@ function groupMembers(members = []) {
  * 여러 해에 걸친 연속과제는 한 줄로 묶어, 전체 기간과 총 연구비를 보여줍니다.
  * 왼쪽에는 과제 기간(시작–종료 연도), 오른쪽에는 과제명 · 지원기관 · 사업명/규모 · 연구비 · 참여연구진.
  */
-export default function Projects({ items = [], onEdit, focus = null }) {
+export default function Projects({ items = [], onEdit, focus = null, order = null, reorderFor = null }) {
   const { en, tr, loc } = useLang()
   if (items.length === 0) return <p className="empty-state">{tr('등록된 연구과제가 없습니다.', 'No research projects yet.')}</p>
 
-  const sorted = [...items].sort((a, b) => (b.start ?? '').localeCompare(a.start ?? ''))
+  // 최근에 시작한 과제부터. 관리자가 순서를 저장했으면 그 순서대로
+  const sorted = applyDraft(sortByOrder(items, projectDate), order)
 
   return (
     <div className="pubs">
       {sorted.map((raw) => {
         const proj = loc(raw, 'projects')
+        const reorder = reorderFor?.(raw)
         const ongoing = isOngoing(proj.end)
         const sy = proj.start?.slice(0, 4)
         const ey = proj.end?.slice(0, 4)
@@ -81,8 +85,11 @@ export default function Projects({ items = [], onEdit, focus = null }) {
               {sy}
               {ey && ey !== sy ? <span className="project-years-end">–{ey}</span> : null}
             </h3>
-            <div className="project-item admin-item">
-              <EditButton onClick={() => onEdit(raw)} />
+            <div
+              className={`project-item admin-item${reorder ? ' is-research-reordering' : ''}${reorder?.justMoved ? ' is-just-moved' : ''}`}
+              data-order-id={reorder ? raw.id : undefined}
+            >
+              {!reorder && <EditButton onClick={() => onEdit(raw)} />}
               <p className="pub-title">
                 {proj.title}
                 {ongoing ? (
@@ -146,6 +153,7 @@ export default function Projects({ items = [], onEdit, focus = null }) {
               </div>
 
               {/* 과제 소개 문장은 화면에서 뺍니다 (교수님 요청). 데이터는 관리자 화면에 그대로 남아 있습니다. */}
+              {reorder && <ReorderControls reorder={reorder} />}
             </div>
           </section>
         )
