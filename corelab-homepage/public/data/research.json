@@ -20,6 +20,23 @@
       "award": ""
     },
     {
+      "year": 2026,
+      "type": "conference",
+      "authors": [
+        "김선영, 임규연"
+      ],
+      "translators": [],
+      "title": "삶의 여러 목표와 함께 달리다: 성인학습자의 AI 페이스메이커 MissionFlow",
+      "titleEn": "",
+      "venue": "교육정보미디어학회-교육공학회 공동추계학술대회",
+      "venueEn": "",
+      "details": "",
+      "award": "",
+      "doi": "",
+      "link": "",
+      "id": "pub-my75cstnxsk"
+    },
+    {
       "id": "pub-mwh9uiqn0ec",
       "year": 2026,
       "type": "conference",
@@ -145,22 +162,6 @@
       "title": "AI교육정책에 대한 뉴스 빅데이터 분석: 토픽모델링을 중심으로",
       "venue": "교육정보미디어연구",
       "details": "32(1), 545-568",
-      "doi": "",
-      "link": ""
-    },
-    {
-      "id": "pub-7",
-      "year": 2026,
-      "type": "journal",
-      "authors": [
-        "이주원",
-        "정유진",
-        "김혜준",
-        "임규연"
-      ],
-      "title": "과정중심평가를 위한 교사와 생성형 AI의 상호증강적 협력 프레임워크 개발 연구",
-      "venue": "교육정보미디어연구",
-      "details": "32(1), 599-630",
       "doi": "",
       "link": ""
     },
@@ -2929,24 +2930,20 @@
       "link": ""
     },
     {
-      "id": "book-1",
+      "id": "pub-7",
       "year": 2026,
-      "type": "book",
+      "type": "journal",
       "authors": [
-        "Insook Han",
-        "Young Hoan Cho",
-        "Kyu Yon Lim",
-        "Il-Hyun Jo",
-        "Heisawn Jeong"
+        "이주원",
+        "정유진",
+        "김혜준",
+        "임규연"
       ],
-      "title": "Emergence of the Learning Sciences in South Korea: Current Landscape and Future Directions",
-      "venue": "Handbook of Asian Educational Innovation towards the Futures of Education (Springer Nature Singapore) 수록",
-      "details": "pp. 1-18",
+      "title": "과정중심평가를 위한 교사와 생성형 AI의 상호증강적 협력 프레임워크 개발 연구",
+      "venue": "교육정보미디어연구",
+      "details": "32(1), 599-630",
       "doi": "",
-      "link": "",
-      "translators": [],
-      "bookRole": "저서 (챕터 저술)",
-      "indexes": ""
+      "link": ""
     },
     {
       "id": "book-2",
@@ -3530,21 +3527,24 @@
       "id": "pub-mup16skjtyo"
     },
     {
+      "id": "book-1",
       "year": 2026,
-      "type": "conference",
+      "type": "book",
       "authors": [
-        "김선영, 임규연"
+        "Insook Han",
+        "Young Hoan Cho",
+        "Kyu Yon Lim",
+        "Il-Hyun Jo",
+        "Heisawn Jeong"
       ],
-      "translators": [],
-      "title": "삶의 여러 목표와 함께 달리다: 성인학습자의 AI 페이스메이커 MissionFlow",
-      "titleEn": "",
-      "venue": "교육정보미디어학회-교육공학회 공동추계학술대회",
-      "venueEn": "",
-      "details": "",
-      "award": "",
+      "title": "Emergence of the Learning Sciences in South Korea: Current Landscape and Future Directions",
+      "venue": "Handbook of Asian Educational Innovation towards the Futures of Education (Springer Nature Singapore) 수록",
+      "details": "pp. 1-18",
       "doi": "",
       "link": "",
-      "id": "pub-my75cstnxsk"
+      "translators": [],
+      "bookRole": "저서 (챕터 저술)",
+      "indexes": ""
     }
   ],
   "projects": [
