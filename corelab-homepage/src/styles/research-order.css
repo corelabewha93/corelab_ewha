@@ -1,0 +1,27 @@
+/* Research "순서 바꾸기" (관리자 전용 화면) */
+.reorder-controls.research-reorder-controls {
+  align-items: center;
+  gap: 0.35rem;
+}
+.reorder-controls.research-reorder-controls .is-wide {
+  width: auto;
+  padding: 0 0.65rem;
+  white-space: nowrap;
+}
+.research-reorder-controls .reorder-pos {
+  min-width: 3.4rem;
+  text-align: center;
+  font-size: 0.8rem;
+  color: var(--color-text-muted, #6c716d);
+  font-variant-numeric: tabular-nums;
+}
+html body .admin-item.is-research-reordering {
+  border: 1px dashed var(--color-border, #e0e2de);
+  border-radius: var(--radius, 6px);
+  padding: var(--space-2, 1rem) 0.9rem;
+}
+/* 방금 옮긴 항목 */
+html body .admin-item.is-just-moved {
+  border-color: var(--color-accent, #45a2bc);
+  background: rgba(69, 162, 188, 0.07);
+}
